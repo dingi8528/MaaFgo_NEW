@@ -187,6 +187,47 @@ class ComposedCardTests(unittest.TestCase):
                 self.assertTrue(result.visual_present)
                 self.assertTrue(result.template.startswith(region + '/'))
 
+    def test_active_region_is_used_and_only_uncertain_slots_retry_both_regions(self):
+        for region, layer in [('CN', 'cn'), ('JP', 'base')]:
+            with self.subTest(region=region):
+                recognizer = ComposedCardRecognizer(self.project)
+                image = canvas()
+                for slot, sid, color in ((1, '105900', 'quick'), (3, '504500', 'buster'),
+                                         (4, '105900', 'arts'), (5, '505400', 'quick')):
+                    place(image, self.compose(sid, color, region=region), slot)
+                for slot, sid in enumerate(ROSTER, 1):
+                    place(image, self.compose(sid, kind='np', region=region), slot, 'np')
+
+                def recognize(node, _image, _override=None):
+                    return SimpleNamespace(hit=node == '战斗_选卡场景', best_result=SimpleNamespace(score=.99))
+
+                context = SimpleNamespace(run_recognition=recognize, get_node_data=lambda _node: {
+                    # The actual loaded marker wins if it conflicts with the selected option.
+                    'attach': {'loaded_resource_package': layer,
+                               'resource_package': 'base' if layer == 'cn' else 'cn'},
+                })
+                with (patch.object(ComposedCardRecognizer, 'default', return_value=recognizer),
+                      patch.object(recognizer, '_match_slot', wraps=recognizer._match_slot) as match_slot):
+                    state = perception.build(context, image, frontline_servant_ids=ROSTER)
+                fallback_slots = [(call.args[2], call.args[1]) for call in match_slot.call_args_list
+                                  if call.args[-1] == ('JP', 'CN')]
+                self.assertEqual(fallback_slots, [('face', 2)])
+                self.assertTrue(state.cards[0].owner_template.startswith(region + '/'))
+                self.assertEqual([(card.servant_slot, card.owner_servant_id) for card in state.np_cards],
+                                 list(enumerate(ROSTER, 1)))
+
+    def test_preferred_region_falls_back_to_old_decision_if_np_assets_are_incomplete(self):
+        recognizer = ComposedCardRecognizer(self.project)
+        # Simulate missing CN name assets while keeping registered JP variants.
+        del recognizer._np_manifests['CN']
+        image = canvas()
+        place(image, self.compose(kind='np', region='JP'), 2, 'np')
+        _, expected = recognizer.detect_all(image, ROSTER)
+        _, actual = recognizer.detect_all(image, ROSTER, preferred_region='CN')
+        self.assertEqual(actual, expected)
+        self.assertEqual([r.visual_present for r in actual], [False, True, False])
+        self.assertTrue(all(not r.authoritative for r in actual))
+
     def test_unknown_or_missing_assets_never_claim_authoritative_absence(self):
         image = canvas()
         self.assertTrue(all(not r.authoritative for r in self.recognizer.detect_np(image, (None, None, None))))

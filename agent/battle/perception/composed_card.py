@@ -111,6 +111,8 @@ class ComposedCardRecognizer:
     never substitutes JP text for missing CN assets. All three face colours are
     tested, including colours changed by skills. For unknown NP slots, callers
     can supply formation candidates to match against the visible card.
+    With a preferred region, a confident match uses that region's bank.
+    Each uncertain slot still receives the ordinary two-region search.
     """
 
     def __init__(self, project_root: str | Path | None = None, *, region='auto',
@@ -229,13 +231,14 @@ class ComposedCardRecognizer:
             if transformed and transformed not in visited:
                 pending.append(transformed)
 
-    def _prepare(self, sid, kind):
-        key = sid, kind, self.regions
+    def _prepare(self, sid, kind, regions=None):
+        regions = self.regions if regions is None else regions
+        key = sid, kind, regions
         with self._lock:
             if key in self._cache:
                 self._cache.move_to_end(key)
                 return self._cache[key]
-            prepared = self._build(sid, kind)
+            prepared = self._build(sid, kind, regions)
             if self.cache_size and prepared.nbytes <= self.cache_bytes:
                 self._cache[key] = prepared
                 self._cache_used += prepared.nbytes
@@ -244,10 +247,10 @@ class ComposedCardRecognizer:
                     self._cache_used -= removed.nbytes
             return prepared
 
-    def _build(self, sid, kind):
+    def _build(self, sid, kind, regions):
         templates, seen = [], set()
         complete = True
-        for region in self.regions:
+        for region in regions:
             region_candidates = 0
             forms = list(self._forms(sid, region))
             if not forms:
@@ -338,10 +341,11 @@ class ComposedCardRecognizer:
                              (round(1280 * _WORK_SCALE), round(720 * _WORK_SCALE)), interpolation=cv2.INTER_AREA)
         return reduced
 
-    def detect_all(self, image, frontline_servant_ids, *, candidate_servant_ids=()):
+    def detect_all(self, image, frontline_servant_ids, *, candidate_servant_ids=(), preferred_region=None):
         frame = self._image(image)
-        return (self._detect(frame, frontline_servant_ids, 'face'),
-                self._detect(frame, frontline_servant_ids, 'np', candidate_servant_ids))
+        return (self._detect(frame, frontline_servant_ids, 'face', preferred_region=preferred_region),
+                self._detect(frame, frontline_servant_ids, 'np', candidate_servant_ids,
+                             preferred_region=preferred_region))
 
     def detect(self, image, frontline_servant_ids):
         return self._detect(self._image(image), frontline_servant_ids, 'face')
@@ -349,7 +353,7 @@ class ComposedCardRecognizer:
     def detect_np(self, image, frontline_servant_ids, *, candidate_servant_ids=()):
         return self._detect(self._image(image), frontline_servant_ids, 'np', candidate_servant_ids)
 
-    def _detect(self, frame, identities, kind, formation_candidates=()):
+    def _detect(self, frame, identities, kind, formation_candidates=(), *, preferred_region=None):
         count = 5 if kind == 'face' else 3
         if frame is None:
             return tuple(ComposedCardDetection(i, reason='image_unreadable') for i in range(1, count + 1))
@@ -364,8 +368,7 @@ class ComposedCardRecognizer:
             formation_ids = tuple(sid for value in formation_candidates if (sid := _identity(value)))
             if formation_ids:
                 fallback_ids = tuple(dict.fromkeys((*known_ids, *formation_ids)))
-        candidates = {sid: self._prepare(sid, kind) for sid in (fallback_ids or known_ids)}
-        if not candidates:
+        if not (fallback_ids or known_ids):
             return tuple(ComposedCardDetection(i, reason='frontline_identity_unknown') for i in range(1, count + 1))
         outputs = []
         for slot in range(1, count + 1):
@@ -382,55 +385,68 @@ class ComposedCardRecognizer:
             if kind == 'np':
                 expected = roster[slot - 1]
                 slot_candidates = (expected,) if expected is not None else fallback_ids
-            ranked = {}
-            for sid in slot_candidates:
-                for template in candidates[sid].templates:
-                    if template.pixels.shape[0] > crop.shape[0] or template.pixels.shape[1] > crop.shape[1]:
-                        continue
-                    result = cv2.matchTemplate(crop, template.pixels, cv2.TM_CCOEFF_NORMED, mask=template.mask)
-                    clean = np.nan_to_num(result, nan=-1, posinf=-1, neginf=-1)
-                    _, score, _, location = cv2.minMaxLoc(clean)
-                    key = sid, template.color
-                    if key not in ranked or score > ranked[key][0]:
-                        ranked[key] = score, template.name, template, location
-            own = candidates.get(expected)
-            authoritative = own.complete if own is not None else (kind == 'face' and all(roster)
-                              and all(p.complete for p in candidates.values()))
-            if not ranked:
-                outputs.append(ComposedCardDetection(slot, reason='candidate_assets_incomplete'))
-                continue
-            ranking = sorted(ranked.items(), key=lambda item: item[1][0], reverse=True)
-            (sid, color), (score, name, template, location) = ranking[0]
-            runner_up = next((value[0] for (other_sid, _), value in ranking[1:]
-                              if kind == 'face' or other_sid != sid), 0.0)
-            margin = score - runner_up
-            threshold = self.min_face_score if kind == 'face' else self.min_np_score
-            present = score >= threshold and margin >= self.min_margin
-            owner_slots = [i for i, value in enumerate(roster, 1) if value == sid]
-            owner_slot = owner_slots[0] if len(owner_slots) == 1 else None
-            reason = 'identified'
-            glare_fraction = 0.0
-            if not present:
-                reason = 'card_not_present' if score < threshold else 'card_margin_insufficient'
-                if (kind == 'np' and threshold - _NP_GLARE_SCORE_WINDOW <= score < threshold
-                        and (expected is not None or margin >= self.min_margin)):
-                    left, top = location
-                    height, width = template.mask.shape
-                    actual = crop[top:top + height, left:left + width]
-                    supported = template.mask > 0
-                    saturated = np.min(actual, axis=2) >= _NP_GLARE_WHITE_LEVEL
-                    glare_fraction = float(np.count_nonzero(supported & saturated)) / max(1, np.count_nonzero(supported))
-                    if glare_fraction >= _NP_GLARE_MIN_SATURATION:
-                        # A bright transient is uncertain, not authoritative
-                        # absence or availability. Runtime must resample.
-                        reason, authoritative = 'np_glare_uncertain', False
-                owner_slot, sid, color = None, None, None
-            elif kind == 'np':
-                # The matched card's column supplies the frontline slot even
-                # when the HUD missed that servant or two copies share an ID.
-                owner_slot = slot
-            elif owner_slot is None:
-                reason = 'duplicate_frontline_identity'
-            outputs.append(ComposedCardDetection(slot, owner_slot, sid, color, score, margin, name,
-                                                 reason, present, bool(authoritative), glare_fraction))
+            # A positive match with complete same-region candidates is enough.
+            # Keep the previous two-region decision for an uncertain slot,
+            # including absent NP cards and uncertain frontline identities.
+            if preferred_region in self.regions and len(self.regions) > 1 and (
+                    expected is not None or (kind == 'face' and all(roster))):
+                preferred = self._match_slot(crop, slot, kind, roster, expected,
+                                             slot_candidates, (preferred_region,))
+                if preferred.visual_present and preferred.authoritative:
+                    outputs.append(preferred)
+                    continue
+            outputs.append(self._match_slot(crop, slot, kind, roster, expected, slot_candidates, self.regions))
         return tuple(outputs)
+
+    def _match_slot(self, crop, slot, kind, roster, expected, slot_candidates, regions):
+        candidates = {sid: self._prepare(sid, kind, regions) for sid in slot_candidates}
+        ranked = {}
+        for sid, prepared in candidates.items():
+            for template in prepared.templates:
+                if template.pixels.shape[0] > crop.shape[0] or template.pixels.shape[1] > crop.shape[1]:
+                    continue
+                result = cv2.matchTemplate(crop, template.pixels, cv2.TM_CCOEFF_NORMED, mask=template.mask)
+                clean = np.nan_to_num(result, nan=-1, posinf=-1, neginf=-1)
+                _, score, _, location = cv2.minMaxLoc(clean)
+                key = sid, template.color
+                if key not in ranked or score > ranked[key][0]:
+                    ranked[key] = score, template.name, template, location
+        authoritative = (bool(candidates) and all(prepared.complete for prepared in candidates.values())
+                         and (expected is not None or (kind == 'face' and all(roster))))
+        if not ranked:
+            return ComposedCardDetection(slot, reason='candidate_assets_incomplete')
+
+        ranking = sorted(ranked.items(), key=lambda item: item[1][0], reverse=True)
+        (sid, color), (score, name, template, location) = ranking[0]
+        runner_up = next((value[0] for (other_sid, _), value in ranking[1:]
+                          if kind == 'face' or other_sid != sid), 0.0)
+        margin = score - runner_up
+        threshold = self.min_face_score if kind == 'face' else self.min_np_score
+        present = score >= threshold and margin >= self.min_margin
+        owner_slots = [i for i, value in enumerate(roster, 1) if value == sid]
+        owner_slot = owner_slots[0] if len(owner_slots) == 1 else None
+        reason = 'identified'
+        glare_fraction = 0.0
+        if not present:
+            reason = 'card_not_present' if score < threshold else 'card_margin_insufficient'
+            if (kind == 'np' and threshold - _NP_GLARE_SCORE_WINDOW <= score < threshold
+                    and (expected is not None or margin >= self.min_margin)):
+                left, top = location
+                height, width = template.mask.shape
+                actual = crop[top:top + height, left:left + width]
+                supported = template.mask > 0
+                saturated = np.min(actual, axis=2) >= _NP_GLARE_WHITE_LEVEL
+                glare_fraction = float(np.count_nonzero(supported & saturated)) / max(1, np.count_nonzero(supported))
+                if glare_fraction >= _NP_GLARE_MIN_SATURATION:
+                    # A bright transient is uncertain, not authoritative
+                    # absence or availability. Runtime must resample.
+                    reason, authoritative = 'np_glare_uncertain', False
+            owner_slot, sid, color = None, None, None
+        elif kind == 'np':
+            # The matched card's column supplies the frontline slot even
+            # when the HUD missed that servant or two copies share an ID.
+            owner_slot = slot
+        elif owner_slot is None:
+            reason = 'duplicate_frontline_identity'
+        return ComposedCardDetection(slot, owner_slot, sid, color, score, margin, name,
+                                     reason, present, bool(authoritative), glare_fraction)

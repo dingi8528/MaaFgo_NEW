@@ -60,10 +60,12 @@ def build(
             recognizer = composed_recognizer or ComposedCardRecognizer.default()
             roster = frontline_servant_ids if frontline_servant_ids is not None else (None, None, None)
             if callable(getattr(recognizer, "detect_all", None)):
+                options = {}
                 if any(candidate_servant_ids or ()) and not all(roster):
-                    faces, nps = recognizer.detect_all(img, roster, candidate_servant_ids=candidate_servant_ids)
-                else:
-                    faces, nps = recognizer.detect_all(img, roster)
+                    options["candidate_servant_ids"] = candidate_servant_ids
+                if composed_recognizer is None and any(roster) and (region := _card_resource_region(context)):
+                    options["preferred_region"] = region
+                faces, nps = recognizer.detect_all(img, roster, **options)
             else:
                 faces, nps = recognizer.detect(img, roster), recognizer.detect_np(img, roster)
             composed_faces = {item.ui_slot: item for item in faces}
@@ -167,6 +169,19 @@ def build(
         screenshot_id=screenshot_id,
         unknown_fields=tuple(unknown),
     )
+
+
+def _card_resource_region(context):
+    getter = getattr(context, "get_node_data", None)
+    node = getter("资源包配置") if callable(getter) else None
+    attach = node.get("attach") if isinstance(node, dict) else None
+    if not isinstance(attach, dict):
+        return None
+    layer = attach.get("loaded_resource_package")
+    if layer is None:
+        layer = attach.get("resource_package")
+    # Unknown resource layers retain the two-region scan.
+    return {"cn": "CN", "base": "JP"}.get(layer) if isinstance(layer, str) else None
 
 
 def _command_servants(frontline_ids, cards, np_cards):
