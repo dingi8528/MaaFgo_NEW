@@ -85,9 +85,25 @@ class ReferenceShiftTests(unittest.TestCase):
         self.assertIsNone(self.action._ref_shift(np.zeros((720, 1280, 3), np.uint8), 30, 311))
         self.assertIsNone(self.action._ref_shift(np.zeros((20, 20, 3), np.uint8), 0, 0))
 
+    def test_clipped_row_only_logs_locally_and_keeps_valid_row(self):
+        for package in ("base", "cn"):
+            with self.subTest(package=package), patch.object(support.mfaalog, "diagnostic") as log:
+                self.action._ref_dir = support._image_dir(package, "support")
+                template = support._imread(str(Path(self.action._ref_dir) / self.action._ref_name))
+                image = np.zeros((720, 1280, 3), np.uint8)
+                x, y = 39 + support.REF_BASE[0], 188 + support.REF_BASE[1]
+                h, w = template.shape[:2]
+                image[y:y + h, x:x + w] = template
+                clipped = (39, 700, 1210, 719, .80)
+                valid = (39, 188, 1210, 380, .98)
+                self.assertEqual(list(self.action._aligned_rows(image, [clipped, valid])), [valid[:4]])
+                support.mfaalog.error.assert_not_called()
+                self.assertTrue(any("仅跳过当前助战条目" in call.args[0] for call in log.call_args_list))
+
     def test_missing_template_has_no_shift(self):
         with patch.object(support, "_imread", return_value=None):
             self.assertIsNone(self.action._ref_shift(np.zeros((720, 1280, 3), np.uint8), 30, 311))
+        support.mfaalog.error.assert_called_once()
 
     def test_threshold_boundary_and_nonfinite_scores(self):
         image = np.zeros((720, 1280, 3), np.uint8)

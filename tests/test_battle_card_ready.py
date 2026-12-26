@@ -14,8 +14,9 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "agent"), str(ROOT / "agent" / "custom")]
 
 from battle.card_composer import CommandCardComposer
-from battle.core.enums import CardColor, Scene
-from battle.core.models import BattleState, CommandCard, Confidence, NpCard
+from battle.core.decider import RuleDecider
+from battle.core.enums import CardColor, PrimitiveKind, Scene
+from battle.core.models import BattlePlan, BattleState, CommandCard, Confidence, NpCard, PlannedCard, TurnPlan
 from battle.core.policy import StrategyProfile
 from battle.perception import card_ready, perception
 from battle.runtime.runtime import AutoBattleRuntime
@@ -156,3 +157,88 @@ class CardReadyTest(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "stopped"):
                 runtime._probe_command_cards(frame, time.monotonic() + 5, {}, ref, "JP")
             build.assert_not_called()
+
+    def planned_observation(self, frames, *, turn=None, reference=False, opening=False, stop_at=None):
+        turn = turn or TurnPlan(card_sequence=(PlannedCard(PrimitiveKind.SELECT_NP, 1),))
+        ctx = SimpleNamespace(tasker=SimpleNamespace(stopping=False), run_task=Mock(),
+                              get_node_data=lambda _: {"attach": {"loaded_resource_package": "cn"}})
+        runtime = AutoBattleRuntime(ctx, Mock(), RuleDecider(plan=BattlePlan((turn,))), self.profile,
+                                    roster_servant_ids=("100100", "100200", "100300", None, None, None))
+        runtime._opening_hand_pending = opening
+        runtime._scene_confirmation = (Scene.COMMAND_SELECTION, 0)
+        runtime.servant_recognizer = object()
+        runtime.executor = Mock()
+        # 没有攻击前基准时，从原来的选卡展开等待已结束的时刻开始。
+        clock = [0.0 if reference else 1.6]
+        base = hand("CN")
+        if reference:
+            runtime._card_reference = card_ready.np_patches(base)
+        seen = []
+
+        def capture():
+            image = base.copy()
+            image[380, 120] = len(seen) % 256
+            seen.append(image)
+            if len(seen) == stop_at:
+                ctx.tasker.stopping = True
+            return image
+
+        def build(_ctx, image, **kwargs):
+            self.assertIs(image, seen[-1])
+            return frames[min(len(seen) - 1, len(frames) - 1)]
+
+        def sleep(seconds):
+            clock[0] += seconds
+
+        runtime.controller.post_screencap.return_value.wait.return_value.get.side_effect = capture
+        with patch("battle.runtime.runtime.time.monotonic", side_effect=lambda: clock[0]), \
+                patch("battle.runtime.runtime.time.sleep", side_effect=sleep), \
+                patch("battle.runtime.runtime._PLANNED_NP_TIMEOUT_S", 5.0), \
+                patch.object(perception, "_detect_scene", return_value=(Scene.COMMAND_SELECTION, .99)), \
+                patch.object(perception, "build", side_effect=build):
+            state = runtime.run() if stop_at else runtime._observe(settle_main=True)
+        self.assertIs(runtime._observation_image, seen[-1])
+        self.assertFalse(runtime.executor.mock_calls)
+        return runtime, state, len(seen), clock[0]
+
+    def test_planned_np_is_not_replaced_when_faces_finish_first(self):
+        missing = replace(self.state, np_cards=())
+        black = BattleState(Scene.UNKNOWN, Confidence(0), (), (), ())
+        for reference, frames in ((True, [missing, missing, self.state]), (False, [missing, black, self.state])):
+            with self.subTest(reference=reference):
+                runtime, state, count, _ = self.planned_observation(frames, reference=reference)
+                self.assertGreaterEqual(count, 3)
+                self.assertEqual(runtime._decide(state).picks[0].kind, PrimitiveKind.SELECT_NP)
+
+    def test_np_wait_uses_only_latest_frame_and_respects_seal(self):
+        other = replace(self.np, servant_slot=2)
+        sealed = replace(self.np, available=False, blocked_reason="sealed_or_cannot_act")
+        frames = [self.state, replace(self.state, np_cards=(sealed, other))]
+        runtime, state, count, _ = self.planned_observation(frames, turn=TurnPlan(np_order=(1, 2)))
+        self.assertEqual(count, 2)
+        self.assertEqual([p.slot for p in runtime._decide(state).picks if p.kind is PrimitiveKind.SELECT_NP], [2])
+
+    def test_np_wait_handles_glare_and_leaves_on_victory(self):
+        missing = replace(self.state, np_cards=())
+        glare = replace(missing, unknown_fields=("np[1].presence:glare",))
+        runtime, state, count, _ = self.planned_observation([missing, glare, missing, self.state])
+        self.assertEqual((count, state.np_cards), (4, (self.np,)))
+        runtime.ctx.run_task.assert_called_once_with("战斗_宝具闪光重拍等待")
+        victory = BattleState(Scene.VICTORY, Confidence(1), (), (), ())
+        _, state, count, _ = self.planned_observation([missing, victory])
+        self.assertEqual((count, state.scene), (2, Scene.VICTORY))
+
+    def test_np_wait_only_retries_missing_fixed_slots_and_is_bounded(self):
+        missing = replace(self.state, np_cards=())
+        wildcard = TurnPlan(card_sequence=(PlannedCard(PrimitiveKind.SELECT_NP, 0),))
+        for frame, options in ((self.state, {}), (missing, {"opening": True}), (missing, {"turn": TurnPlan()}),
+                               (missing, {"turn": wildcard}),
+                               (replace(self.state, np_cards=(replace(self.np, available=False),)), {})):
+            with self.subTest(options=options):
+                self.assertEqual(self.planned_observation([frame], **options)[2], 1)
+        runtime, state, count, elapsed = self.planned_observation([missing])
+        self.assertGreater(count, 1)
+        self.assertAlmostEqual(elapsed, 5.0)
+        self.assertEqual([p.kind for p in runtime._decide(state).picks], [PrimitiveKind.SELECT_CARD] * 3)
+        _, result, count, _ = self.planned_observation([missing], stop_at=2)
+        self.assertEqual((result.ok, result.reason, count), (False, "stopped", 2))

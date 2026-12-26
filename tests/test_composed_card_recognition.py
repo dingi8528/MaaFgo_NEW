@@ -18,8 +18,8 @@ sys.path[:0] = [str(ROOT / 'agent'), str(ROOT / 'agent/custom')]
 from battle.card_composer import CommandCardComposer
 from battle.core.decider import RuleDecider
 from battle.core.enums import CardColor, PrimitiveKind
-from battle.core.models import (BattlePlan, CardPick, Confidence, FaceCardFallback, FormationSlot,
-                                InitialFormation, PlannedCard, TurnPlan)
+from battle.core.models import (BattlePlan, CardPick, Confidence, CONTINUOUS_FORMATION_SOURCE,
+                                FaceCardFallback, FormationSlot, InitialFormation, PlannedCard, TurnPlan)
 from battle.core.policy import CardPolicy, NativeCardStrategy, StrategyProfile
 from battle.perception import perception
 from battle.perception.composed_card import ComposedCardDetection, ComposedCardRecognizer
@@ -131,10 +131,15 @@ class FaceCardFallbackTests(unittest.TestCase):
 class DuplicateSupportTests(unittest.TestCase):
     roster = ('2800900', '4000100', '4000100', '500800', '300700', '700500')
 
-    def runtime(self, flags=(False, True, False), battle=1):
+    def runtime(self, flags=(False, True, False), battle=1, *, continued=False):
         slots = tuple(FormationSlot(i, 'identified', sid, is_support=flag)
                       for i, (sid, flag) in enumerate(zip(self.roster, (*flags, False, False, False)), 1))
         initial = InitialFormation(slots, 1, 'test', 1, 'test', 1, calibration_id='verified')
+        if continued:
+            support = replace(slots[1], reason='continuous_support_selected',
+                              identity_confidence=Confidence(.98, 'support_selection'))
+            initial = replace(initial, slots=(slots[0], support, *slots[2:]), captured_battle=2,
+                              source=CONTINUOUS_FORMATION_SOURCE)
         blue = PlannedCard(PrimitiveKind.SELECT_CARD, 2, CardColor.ARTS)
         np1 = PlannedCard(PrimitiveKind.SELECT_NP, 1)
         plan = BattlePlan((TurnPlan(card_sequence=(blue, np1, blue)),))
@@ -156,14 +161,26 @@ class DuplicateSupportTests(unittest.TestCase):
         for flags in ((False, True, True), (True, False, False), (False, None, True)):
             self.assertIsNone(self.runtime(flags)._duplicate_support_slot())
 
+    def test_continued_support_requires_current_unchanged_planned_frontline(self):
+        self.assertIsNone(self.runtime(battle=3, continued=True)._duplicate_support_slot())
+        for field, value in (('_member_order', [0, 2, 1, 3, 4, 5]), ('_retired_instances', {1}),
+                             ('_last_seen_frontline_ids', (None, '100100', None)), ('_turn_index', 1)):
+            with self.subTest(field=field):
+                rt = self.runtime(battle=2, continued=True)
+                self.assertEqual(rt._duplicate_support_slot(), 2)
+                setattr(rt, field, value)
+                self.assertIsNone(rt._duplicate_support_slot())
+
     def test_two_olgas_use_the_same_frame_for_badges_and_planned_blue_np_blue(self):
-        for region, colors, slots, marked in (
-            ('CN', 'BABQA', (2, 5), (1, 2, 3, 4, 5)),
-            ('CN', 'ABBAQ', (1, 4), (1, 4)),
-            ('JP', 'ABBAQ', (1, 4), (1, 4)),
+        for region, colors, slots, marked, battle in (
+            ('CN', 'BABQA', (2, 5), (1, 2, 3, 4, 5), 1),
+            ('CN', 'ABBAQ', (1, 4), (1, 4), 1),
+            ('JP', 'ABBAQ', (1, 4), (1, 4), 1),
+            ('CN', 'ABBAQ', (1, 4), (1, 4), 2),
+            ('JP', 'ABBAQ', (1, 4), (1, 4), 2),
         ):
-            with self.subTest(region=region):
-                rt = self.runtime()
+            with self.subTest(region=region, colors=colors, battle=battle):
+                rt = self.runtime(battle=battle, continued=battle > 1)
                 rec = ComposedCardRecognizer(region=region)
                 image = canvas()
                 # Independent battle crops with buff icons covering the left end of the badge.

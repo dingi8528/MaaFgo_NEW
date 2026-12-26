@@ -656,7 +656,10 @@ class SupportAction(CustomAction):
         x1, y1 = min(img.shape[1], ex + tw + REF_PAD), min(img.shape[0], ey + th + REF_PAD)
         roi = img[y0:y1, x0:x1]
         if roi.shape[0] < th or roi.shape[1] < tw:
-            mfaalog.error("[SupportAction] 参照物搜索区小于模板, 无法定位")
+            mfaalog.diagnostic(
+                f"[SupportAction] 框左上角=({bx},{by})，参照物搜索区 {roi.shape[1]}×{roi.shape[0]} "
+                f"小于模板 {tw}×{th}，仅跳过当前助战条目"
+            )
             return None
         res = cv2.matchTemplate(cv2.cvtColor(roi, cv2.COLOR_BGR2GRAY), tpl, cv2.TM_CCOEFF_NORMED)
         _, score, _, (mx, my) = cv2.minMaxLoc(res)
