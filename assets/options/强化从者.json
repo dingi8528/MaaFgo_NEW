@@ -14464,12 +14464,10 @@
                                 }
                             }
                         },
-                        "强化从者-筛选星级": {
-                            "recognition": {
-                                "param": {
-                                    "template": "整理礼物盒/3星未选中.png"
-                                }
-                            }
+                        "强化从者-筛重置": {
+                            "next": [
+                                "强化从者-筛选职介"
+                            ]
                         }
                     },
                     "description": "已选从者：玛修·基列莱特\n\n<img src=\"resource/base/image/servant_face/f_8001000.png\" width=\"79\" height=\"79\" alt=\"玛修·基列莱特头像\" />",
@@ -17426,12 +17424,10 @@
                                 }
                             }
                         },
-                        "强化从者-筛选星级": {
-                            "recognition": {
-                                "param": {
-                                    "template": "整理礼物盒/3星未选中.png"
-                                }
-                            }
+                        "强化从者-筛重置": {
+                            "next": [
+                                "强化从者-筛选职介"
+                            ]
                         }
                     },
                     "description": "已选从者：玛修·基列莱特\n\n<img src=\"resource/base/image/servant_face/f_8001000.png\" width=\"79\" height=\"79\" alt=\"玛修·基列莱特头像\" />",

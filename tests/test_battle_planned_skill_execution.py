@@ -85,7 +85,7 @@ class PlannedAllyWaitTests(unittest.TestCase):
                     self.assertEqual(override[key].get("enabled", True), slot == index)
 
     def test_no_target_prompt_never_recasts_or_continues(self):
-        for result in (None, NO_OVERLAY):
+        for result in (None, NO_OVERLAY, "主界面判断-返回", "战斗_技能目标子屏"):
             rt, skill = make_runtime(sid="604200", target_ally=1)
             rt._run_special_skill_pipeline = Mock(return_value=result)
             rt._wait_until = Mock()

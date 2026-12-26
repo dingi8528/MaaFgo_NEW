@@ -26,7 +26,7 @@ from battle.core.policy import StrategyProfile
 from battle.execution.coords import TOP_RIGHT_CLOSE
 from battle.execution.executor import Executor
 from battle.runtime.runtime import AutoBattleRuntime
-from battle.runtime.special_skills import SpecialSkillDispatcher
+from battle.runtime.special_skills import ENTRY, SpecialSkillDispatcher
 from test_formation_framework import MemoryController
 
 PIPELINE = json.loads((ROOT / "assets/resource/base/pipeline/自动战斗_特殊技能.json").read_text("utf-8"))
@@ -42,15 +42,18 @@ class AnimationAccelerationFrameworkTests(unittest.TestCase):
         Tasker.set_stdout_level(LoggingLevelEnum.Off)
 
     def run_case(self, *, group=None, index=0, follow_target=False, entry=None,
-                 keep_delays=False, icon_only=False, swap_return=False):
+                 keep_delays=False, icon_only=False, swap_return=False, target_after=None):
         option = group.options[index] if group else None
         state = {"phase": "option" if group else "target" if entry == TARGET else "animation",
-                 "events": [], "positions": None}
+                 "events": [], "positions": None, "target_checks": 0}
         errors = []
 
         class Screen(CustomRecognition):
             def analyze(self, context, argv):
                 if argv.node_name == TARGET:
+                    state["target_checks"] += 1
+                    if entry == ENTRY and target_after is not None and state["target_checks"] > target_after:
+                        state["phase"] = "target"
                     hit = state["phase"] == "target"
                 else:
                     hit = bool(group and state["phase"] == "option"
@@ -94,7 +97,7 @@ class AnimationAccelerationFrameworkTests(unittest.TestCase):
 
         nodes = copy.deepcopy(PIPELINE)
         for node in nodes.values():
-            node.update(pre_delay=0, timeout=100, rate_limit=1, on_error=[])
+            node.update(pre_delay=0, timeout=100, rate_limit=1)
             if not keep_delays:
                 node["post_delay"] = 0
             if node.get("recognition", {}).get("type", "DirectHit") != "DirectHit":
@@ -103,7 +106,12 @@ class AnimationAccelerationFrameworkTests(unittest.TestCase):
                              "pre_delay": 0, "post_delay": 0}
         nodes["swap_opening"] = {"action": {"type": "Custom", "param": {"custom_action": "swap_opening"}},
                                  "pre_delay": 0, "post_delay": 0}
-        if entry == TARGET:
+        if entry == ENTRY:
+            # Reproduce the default error route without actually leaving battle.
+            nodes["Global_Null"] = {"action": {"type": "Click", "param": {"target": [1, 1]}}}
+            nodes[ENTRY]["timeout"] = 500
+            nodes[NO_OVERLAY]["enabled"] = False
+        if entry in (TARGET, ENTRY):
             if keep_delays:
                 slot_node = f"{TARGET}_选从者2"
                 nodes[slot_node]["pre_delay"] = PIPELINE[slot_node]["pre_delay"]
@@ -112,6 +120,9 @@ class AnimationAccelerationFrameworkTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp, "pipeline")
             path.mkdir()
+            if entry == ENTRY:
+                defaults = ROOT / "assets/resource/base/default_pipeline.json"
+                Path(temp, "default_pipeline.json").write_bytes(defaults.read_bytes())
             (path / "test.json").write_text(json.dumps(nodes, ensure_ascii=False), encoding="utf-8")
             resource = Resource()
             resource.use_cpu()
@@ -134,12 +145,28 @@ class AnimationAccelerationFrameworkTests(unittest.TestCase):
                     while not job.status.done and time.monotonic() < deadline:
                         time.sleep(.005)
                     self.assertTrue(job.status.done, "animation route timed out")
-                    self.assertTrue(job.status.succeeded, str(errors))
+                    if entry == ENTRY and target_after is None:
+                        self.assertTrue(job.status.failed, str(state))
+                    else:
+                        self.assertTrue(job.status.succeeded, str(errors))
                 elapsed = time.monotonic() - started
                 self.assertEqual(errors, [])
             finally:
                 tasker.post_stop().wait()
         return state, elapsed
+
+    def test_ally_prompt_timeout_does_not_run_global_recovery(self):
+        state, _ = self.run_case(entry=ENTRY)
+        self.assertGreater(state["target_checks"], 1)
+        self.assertEqual(state["events"], [])
+
+    def test_ally_prompt_immediate_or_delayed_selects_once(self):
+        for misses in (0, 3):
+            with self.subTest(misses=misses):
+                state, _ = self.run_case(entry=ENTRY, target_after=misses)
+                self.assertEqual(state["target_checks"], misses + 1)
+                self.assertEqual([event[0] for event in state["events"]],
+                                 [(633, 386), TOP_RIGHT_CLOSE, TOP_RIGHT_CLOSE])
 
     def test_all_options_accelerate_only_after_the_last_selection_and_consume_once(self):
         for group in SPECIAL_SKILL_GROUPS:

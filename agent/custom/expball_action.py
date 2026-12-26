@@ -985,12 +985,16 @@ class ExpballRunner:
                 "roi": [1070, 590, 210, 130], "order_by": "Score"}}},
             "强化从者-筛选职介": {"recognition": {"param": {
                 "template": f"强化从者/职介-{class_name}.png"}}},
-            "强化从者-筛选星级": {"recognition": {"param": {
-                "template": f"整理礼物盒/{servant['rarity']}星未选中.png"}}},
         }
-        if servant["rarity"] == 0:
+        # 与独立强化和终章仓满一致，玛修各形态共用 ID，不能按图鉴星级筛选。
+        if str(servant["id"]) == "800100":
+            overrides["强化从者-筛重置"] = {"next": ["强化从者-筛选职介"]}
+        elif servant["rarity"] == 0:
             overrides["强化从者-筛选星级"] = {
                 "recognition": {"type": "DirectHit"}, "action": {"type": "DoNothing"}}
+        else:
+            overrides["强化从者-筛选星级"] = {"recognition": {"param": {
+                "template": f"整理礼物盒/{servant['rarity']}星未选中.png"}}}
         nodes = self._graph("强化从者-导航到强化界面", overrides) | self._graph("强化从者-筛选准备", overrides)
         if not test:
             nodes |= self._graph("强化从者-强化一次", overrides)

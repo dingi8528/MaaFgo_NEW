@@ -1837,6 +1837,34 @@ class ExpballRuntimeTests(unittest.TestCase):
                 self.assertFalse(any(name in ("搓丸子整理-提交存储", "搓丸子整理-提交贩卖")
                                      for name, _page in world.events))
 
+    def test_servant_upgrade_skips_rarity_for_mash_but_keeps_it_for_other_three_stars(self):
+        for sid, cls, icon in (("800100", "shielder", "盾兵"), ("300100", "lancer", "枪兵")):
+            with self.subTest(sid=sid):
+                runner, c = self.runner({"make_ball": False, "levelup": True,
+                                         "level_servant_id": sid, "target_level": 90})
+                c.nodes.update(SERVANT_UP_NODES)
+                c.add("强化从者-导航到强化界面", "强化从者-导航完成")
+                c.add("强化从者-强化一次", "强化从者-强化二次确认")
+                isolated = NS(override_pipeline=Mock(return_value=True))
+                c.clone = Mock(return_value=isolated)
+                runner.return_main = Mock()
+                servant = {"id": sid, "class": cls, "rarity": 3}
+                action = NS(_init_dirs=Mock(), _init_scale=Mock(), _resolve_servant=Mock(return_value=servant),
+                            _levelup_servant=Mock(return_value="target_reached"))
+                with patch.dict(sys.modules, {"servant_up_action": NS(ExecuteServantUp=lambda: action)}):
+                    self.assertTrue(runner.level_servant())
+                applied = isolated.override_pipeline.call_args.args[0]
+                self.assertEqual(applied["强化从者-筛选职介"]["recognition"]["param"]["template"],
+                                 f"强化从者/职介-{icon}.png")
+                next_step = "强化从者-筛选职介" if sid == "800100" else "强化从者-筛选星级"
+                self.assertEqual(applied["强化从者-筛重置"]["next"],
+                                 ["[JumpBack]" + NETWORK_RETRY, NETWORK_EXHAUSTED, next_step])
+                if sid == "800100":
+                    self.assertNotIn("强化从者-筛选星级", applied)
+                else:
+                    self.assertEqual(applied["强化从者-筛选星级"]["recognition"]["param"]["template"],
+                                     "整理礼物盒/3星未选中.png")
+
     def test_servant_upgrade_uses_boolean_business_result_and_clears_its_counters(self):
         for result in ("target_reached", "dogfood_empty", "no_material"):
             with self.subTest(result=result):

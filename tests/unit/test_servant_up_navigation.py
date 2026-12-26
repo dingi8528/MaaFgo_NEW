@@ -1,4 +1,5 @@
 """Regression coverage for starting servant enhancement from the active page."""
+import json
 from pathlib import Path
 import re
 import sys
@@ -49,6 +50,20 @@ class ServantUpLevelReadTests(unittest.TestCase):
             with self.subTest(text=text):
                 self.recognize.side_effect = [NS(all_results=[NS(text="等级77180")]), NS(all_results=[NS(text=text)])]
                 self.assertIsNone(self.action._read_level())
+
+
+class ServantUpFilterTests(unittest.TestCase):
+    def test_mash_skips_rarity_in_both_shared_enhancement_options(self):
+        options = json.loads((ROOT / "assets/options/强化从者.json").read_text("utf-8"))["option"]
+        for key in ("强化从者-全从者列表", "强化从者-从者-3-shielder"):
+            with self.subTest(key=key):
+                override, = (case["pipeline_override"] for case in options[key]["cases"]
+                             if "强化从者-目标-800100" in case["option"])
+                self.assertEqual(override["执行强化从者"]["attach"]["servant_id"], "800100")
+                self.assertNotIn("强化从者-筛选星级", override)
+                self.assertEqual(override["强化从者-筛重置"]["next"], ["强化从者-筛选职介"])
+                self.assertEqual(override["强化从者-筛选职介"]["recognition"]["param"]["template"],
+                                 "强化从者/职介-盾兵.png")
 
 
 class ServantUpNavigationTests(unittest.TestCase):

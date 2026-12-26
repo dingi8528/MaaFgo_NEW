@@ -2162,8 +2162,7 @@ class AutoBattleRuntime:
             return False
         finally:
             self._skill_frontline_observation = (None, None)
-        if early_target and entry in (None, self._SKILL_NO_OVERLAY_BRANCH):
-            mfaalog.warning("[自动战斗] 未确认方案指定的技能目标，停止后续技能。")
+        if self.ctx.tasker.stopping:
             return False
         if fast and entry is None:
             mfaalog.warning("[自动战斗] 加速后补查技能弹窗失败，停止后续技能。")
@@ -2177,7 +2176,15 @@ class AutoBattleRuntime:
                 )
                 return False
             return True
-        elif entry == self._SKILL_NO_OVERLAY_BRANCH:
+        # 选人必须走到末步。异常处理节点即使返回成功，也不能证明已选择目标。
+        if early_target and entry != self._SKILL_FINAL_ACCELERATION:
+            caster = f"第{skill.servant_slot}位从者" if isinstance(skill, ServantSkillAction) else "御主"
+            mfaalog.warning(
+                f"[自动战斗] 点击{caster}的第{skill.skill_index}个技能后，未能确认已选中第{target}位从者，"
+                "已停止后续技能。请检查游戏中的选人框和技能冷却状态，手动确认本场剩余操作。"
+            )
+            return False
+        if entry == self._SKILL_NO_OVERLAY_BRANCH:
             mfaalog.info("[AutoBattle] skill cast directly (no overlay); waiting main battle")
         elif entry is not None:
             mfaalog.info(f"[AutoBattle] special skill branch '{entry}' executed")
@@ -2198,8 +2205,8 @@ class AutoBattleRuntime:
     def _run_special_skill_pipeline(self, pipeline_override=None, *, skill=None):
         """运行特殊技能子流水线，返回命中分支节点名（entry）；异常/未命中返回 None。
 
-        next 末尾的 DirectHit 兜底节点保证「直接释放」也在一轮识别内正常结束，
-        只有识别轮全部失败（如截图异常）才会 failed。子流水线内所有分支都只
+        一般技能由 next 末尾的 DirectHit 兜底。明确需要选人时禁用兜底，
+        识别超时直接返回失败，避免进入全局回主界面流程。子流水线内所有分支都只
         处理覆盖层本身（关弹窗/选目标/选选项），不等待回主界面——那由外层
         _wait_until 负责。
         """
