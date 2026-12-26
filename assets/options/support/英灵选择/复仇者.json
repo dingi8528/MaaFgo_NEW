@@ -6,6 +6,22 @@
             "default": "1100100",
             "cases": [
                 {
+                    "name": "1102300",
+                    "label": "479. Kingprotea·Alter",
+                    "pipeline_override": {
+                        "助战action": {
+                            "attach": {
+                                "servant": "1102300"
+                            }
+                        }
+                    },
+                    "icon": "resource/base/image/servant_face/f_11023000.png",
+                    "option": [
+                        "助战信息-1102300",
+                        "宝具等级"
+                    ]
+                },
+                {
                     "name": "1102000",
                     "label": "469. 无地王约翰",
                     "pipeline_override": {
@@ -780,6 +796,27 @@
                 "助战action": {
                     "attach": {
                         "level": "{support_level_1101100}"
+                    }
+                }
+            }
+        },
+        "助战信息-1102300": {
+            "type": "input",
+            "label": "英灵等级",
+            "description": "已选助战：Kingprotea·Alter\n\n<img src=\"resource/base/image/servant_face/f_11023000.png\" width=\"79\" height=\"79\" alt=\"Kingprotea·Alter头像\" />",
+            "icon": "resource/base/image/servant_face/f_11023000.png",
+            "inputs": [
+                {
+                    "name": "support_level_1102300",
+                    "label": "英灵等级",
+                    "default": "90",
+                    "pipeline_type": "int"
+                }
+            ],
+            "pipeline_override": {
+                "助战action": {
+                    "attach": {
+                        "level": "{support_level_1102300}"
                     }
                 }
             }

@@ -319,6 +319,50 @@ class AndroidNcnnTests(unittest.TestCase):
 
 
 class AndroidInterfaceTests(unittest.TestCase):
+    def test_support_and_enhancement_cover_every_selectable_servant_once(self):
+        from servant_aliases import selectable_servants
+        from generate_support_servant_options import CLASS_KEYS
+
+        assets = ROOT / "assets"
+        options = android.adapt_interface(android.load_interface(assets), assets)["option"]
+        catalog = android.read_json(ROOT / "agent/custom/servant_list.json")
+        servants = {str(s["id"]): s for s in selectable_servants(catalog["servants"])}
+        for case in options["助战类型"]["cases"]:
+            self.assertIn("英灵选择", case["option"])
+        support = []
+        for group in options["英灵选择"]["cases"]:
+            key = group["name"]
+            if key == "不要求英灵":
+                continue
+            for case in options[key]["cases"]:
+                sid = case["pipeline_override"]["助战action"]["attach"]["servant"]
+                support.append(sid)
+                cls = servants[sid]["class"]
+                self.assertEqual(CLASS_KEYS[key], "beast" if cls == "unBeast" else cls)
+                info = options[f"助战信息-{sid}"]
+                self.assertEqual(info["icon"], case["icon"])
+                self.assertIn("宝具等级", case["option"])
+                self.assertEqual(info["pipeline_override"]["助战action"]["attach"]["level"],
+                                 "{" + info["inputs"][0]["name"] + "}")
+        self.assertCountEqual(support, servants.keys())
+
+        linked, all_servants = [], []
+        for key, option in options.items():
+            if key != "强化从者-全从者列表" and not key.startswith("强化从者-从者-"):
+                continue
+            for case in option["cases"]:
+                sid = case["pipeline_override"]["执行强化从者"]["attach"]["servant_id"]
+                self.assertEqual(case["option"], [f"强化从者-目标-{sid}"])
+                self.assertEqual(options[case["option"][0]]["icon"], case["icon"])
+                if key == "强化从者-全从者列表":
+                    all_servants.append(sid)
+                else:
+                    servant = servants[sid]
+                    self.assertEqual(key, f"强化从者-从者-{servant['rarity']}-{servant['class']}")
+                    linked.append(sid)
+        self.assertCountEqual(linked, servants.keys())
+        self.assertCountEqual(all_servants, servants.keys())
+
     def test_desktop_and_android_use_explicit_task_defaults(self):
         assets = ROOT / "assets"
         desktop = android.load_interface(assets)

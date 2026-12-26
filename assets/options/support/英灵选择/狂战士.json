@@ -6,6 +6,54 @@
             "default": "702800",
             "cases": [
                 {
+                    "name": "705500",
+                    "label": "486. 松永久秀",
+                    "pipeline_override": {
+                        "助战action": {
+                            "attach": {
+                                "servant": "705500"
+                            }
+                        }
+                    },
+                    "icon": "resource/base/image/servant_face/f_7055000.png",
+                    "option": [
+                        "助战信息-705500",
+                        "宝具等级"
+                    ]
+                },
+                {
+                    "name": "705400",
+                    "label": "482. 代达罗斯",
+                    "pipeline_override": {
+                        "助战action": {
+                            "attach": {
+                                "servant": "705400"
+                            }
+                        }
+                    },
+                    "icon": "resource/base/image/servant_face/f_7054000.png",
+                    "option": [
+                        "助战信息-705400",
+                        "宝具等级"
+                    ]
+                },
+                {
+                    "name": "705300",
+                    "label": "475. 红阎魔",
+                    "pipeline_override": {
+                        "助战action": {
+                            "attach": {
+                                "servant": "705300"
+                            }
+                        }
+                    },
+                    "icon": "resource/base/image/servant_face/f_7053000.png",
+                    "option": [
+                        "助战信息-705300",
+                        "宝具等级"
+                    ]
+                },
+                {
                     "name": "705200",
                     "label": "447. 吾绰",
                     "pipeline_override": {
@@ -1705,6 +1753,69 @@
                 "助战action": {
                     "attach": {
                         "level": "{support_level_704700}"
+                    }
+                }
+            }
+        },
+        "助战信息-705300": {
+            "type": "input",
+            "label": "英灵等级",
+            "description": "已选助战：红阎魔\n\n<img src=\"resource/base/image/servant_face/f_7053000.png\" width=\"79\" height=\"79\" alt=\"红阎魔头像\" />",
+            "icon": "resource/base/image/servant_face/f_7053000.png",
+            "inputs": [
+                {
+                    "name": "support_level_705300",
+                    "label": "英灵等级",
+                    "default": "90",
+                    "pipeline_type": "int"
+                }
+            ],
+            "pipeline_override": {
+                "助战action": {
+                    "attach": {
+                        "level": "{support_level_705300}"
+                    }
+                }
+            }
+        },
+        "助战信息-705400": {
+            "type": "input",
+            "label": "英灵等级",
+            "description": "已选助战：代达罗斯\n\n<img src=\"resource/base/image/servant_face/f_7054000.png\" width=\"79\" height=\"79\" alt=\"代达罗斯头像\" />",
+            "icon": "resource/base/image/servant_face/f_7054000.png",
+            "inputs": [
+                {
+                    "name": "support_level_705400",
+                    "label": "英灵等级",
+                    "default": "90",
+                    "pipeline_type": "int"
+                }
+            ],
+            "pipeline_override": {
+                "助战action": {
+                    "attach": {
+                        "level": "{support_level_705400}"
+                    }
+                }
+            }
+        },
+        "助战信息-705500": {
+            "type": "input",
+            "label": "英灵等级",
+            "description": "已选助战：松永久秀\n\n<img src=\"resource/base/image/servant_face/f_7055000.png\" width=\"79\" height=\"79\" alt=\"松永久秀头像\" />",
+            "icon": "resource/base/image/servant_face/f_7055000.png",
+            "inputs": [
+                {
+                    "name": "support_level_705500",
+                    "label": "英灵等级",
+                    "default": "90",
+                    "pipeline_type": "int"
+                }
+            ],
+            "pipeline_override": {
+                "助战action": {
+                    "attach": {
+                        "level": "{support_level_705500}"
                     }
                 }
             }

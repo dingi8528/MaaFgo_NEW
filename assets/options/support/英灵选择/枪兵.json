@@ -6,6 +6,22 @@
             "default": "304900",
             "cases": [
                 {
+                    "name": "306500",
+                    "label": "488. 贞德·Alter·Santa",
+                    "pipeline_override": {
+                        "助战action": {
+                            "attach": {
+                                "servant": "306500"
+                            }
+                        }
+                    },
+                    "icon": "resource/base/image/servant_face/f_3065000.png",
+                    "option": [
+                        "助战信息-306500",
+                        "宝具等级"
+                    ]
+                },
+                {
                     "name": "306300",
                     "label": "473. 格蕾·Lily",
                     "pipeline_override": {
@@ -2075,6 +2091,27 @@
                 "助战action": {
                     "attach": {
                         "level": "{support_level_302000}"
+                    }
+                }
+            }
+        },
+        "助战信息-306500": {
+            "type": "input",
+            "label": "英灵等级",
+            "description": "已选助战：贞德·Alter·Santa\n\n<img src=\"resource/base/image/servant_face/f_3065000.png\" width=\"79\" height=\"79\" alt=\"贞德·Alter·Santa头像\" />",
+            "icon": "resource/base/image/servant_face/f_3065000.png",
+            "inputs": [
+                {
+                    "name": "support_level_306500",
+                    "label": "英灵等级",
+                    "default": "90",
+                    "pipeline_type": "int"
+                }
+            ],
+            "pipeline_override": {
+                "助战action": {
+                    "attach": {
+                        "level": "{support_level_306500}"
                     }
                 }
             }

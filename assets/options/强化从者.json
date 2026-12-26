@@ -198,6 +198,156 @@
                     "icon": "resource/base/image/servant_face/f_3065000.png"
                 },
                 {
+                    "name": "487. 炸药利休（5星·降）",
+                    "label": "487. 炸药利休（5星·降）",
+                    "option": [
+                        "强化从者-目标-2501700"
+                    ],
+                    "pipeline_override": {
+                        "执行强化从者": {
+                            "attach": {
+                                "servant_id": "2501700"
+                            }
+                        },
+                        "强化从者-筛选职介": {
+                            "recognition": {
+                                "param": {
+                                    "template": "强化从者/职介-降临者.png"
+                                }
+                            }
+                        },
+                        "强化从者-筛选星级": {
+                            "recognition": {
+                                "param": {
+                                    "template": "整理礼物盒/5星未选中.png"
+                                }
+                            }
+                        }
+                    },
+                    "description": "已选从者：炸药利休\n\n<img src=\"resource/base/image/servant_face/f_25017000.png\" width=\"79\" height=\"79\" alt=\"炸药利休头像\" />",
+                    "icon": "resource/base/image/servant_face/f_25017000.png"
+                },
+                {
+                    "name": "486. 松永久秀（4星·狂）",
+                    "label": "486. 松永久秀（4星·狂）",
+                    "option": [
+                        "强化从者-目标-705500"
+                    ],
+                    "pipeline_override": {
+                        "执行强化从者": {
+                            "attach": {
+                                "servant_id": "705500"
+                            }
+                        },
+                        "强化从者-筛选职介": {
+                            "recognition": {
+                                "param": {
+                                    "template": "强化从者/职介-狂战士.png"
+                                }
+                            }
+                        },
+                        "强化从者-筛选星级": {
+                            "recognition": {
+                                "param": {
+                                    "template": "整理礼物盒/4星未选中.png"
+                                }
+                            }
+                        }
+                    },
+                    "description": "已选从者：松永久秀\n\n<img src=\"resource/base/image/servant_face/f_7055000.png\" width=\"79\" height=\"79\" alt=\"松永久秀头像\" />",
+                    "icon": "resource/base/image/servant_face/f_7055000.png"
+                },
+                {
+                    "name": "485. 杂贺孙一（4星·骑）(406100)",
+                    "label": "485. 杂贺孙一（4星·骑）(406100)",
+                    "option": [
+                        "强化从者-目标-406100"
+                    ],
+                    "pipeline_override": {
+                        "执行强化从者": {
+                            "attach": {
+                                "servant_id": "406100"
+                            }
+                        },
+                        "强化从者-筛选职介": {
+                            "recognition": {
+                                "param": {
+                                    "template": "强化从者/职介-骑兵.png"
+                                }
+                            }
+                        },
+                        "强化从者-筛选星级": {
+                            "recognition": {
+                                "param": {
+                                    "template": "整理礼物盒/4星未选中.png"
+                                }
+                            }
+                        }
+                    },
+                    "description": "已选从者：杂贺孙一\n\n<img src=\"resource/base/image/servant_face/f_4061000.png\" width=\"79\" height=\"79\" alt=\"杂贺孙一头像\" />",
+                    "icon": "resource/base/image/servant_face/f_4061000.png"
+                },
+                {
+                    "name": "484. 卑弥呼＆壹与（5星·伪）",
+                    "label": "484. 卑弥呼＆壹与（5星·伪）",
+                    "option": [
+                        "强化从者-目标-2801400"
+                    ],
+                    "pipeline_override": {
+                        "执行强化从者": {
+                            "attach": {
+                                "servant_id": "2801400"
+                            }
+                        },
+                        "强化从者-筛选职介": {
+                            "recognition": {
+                                "param": {
+                                    "template": "强化从者/职介-伪装者.png"
+                                }
+                            }
+                        },
+                        "强化从者-筛选星级": {
+                            "recognition": {
+                                "param": {
+                                    "template": "整理礼物盒/5星未选中.png"
+                                }
+                            }
+                        }
+                    },
+                    "description": "已选从者：卑弥呼＆壹与\n\n<img src=\"resource/base/image/servant_face/f_28014000.png\" width=\"79\" height=\"79\" alt=\"卑弥呼＆壹与头像\" />",
+                    "icon": "resource/base/image/servant_face/f_28014000.png"
+                },
+                {
+                    "name": "483. タマモアリア（5星·骑）",
+                    "label": "483. タマモアリア（5星·骑）",
+                    "option": [
+                        "强化从者-目标-406000"
+                    ],
+                    "pipeline_override": {
+                        "执行强化从者": {
+                            "attach": {
+                                "servant_id": "406000"
+                            }
+                        },
+                        "强化从者-筛选职介": {
+                            "recognition": {
+                                "param": {
+                                    "template": "强化从者/职介-骑兵.png"
+                                }
+                            }
+                        },
+                        "强化从者-筛选星级": {
+                            "recognition": {
+                                "param": {
+                                    "template": "整理礼物盒/5星未选中.png"
+                                }
+                            }
+                        }
+                    },
+                    "description": "已选从者：タマモアリア\n\n<img src=\"resource/base/image/servant_face/f_4060000.png\" width=\"79\" height=\"79\" alt=\"タマモアリア头像\" />",
+                    "icon": "resource/base/image/servant_face/f_4060000.png"
+                },
+                {
                     "name": "482. 代达罗斯（5星·狂）",
                     "label": "482. 代达罗斯（5星·狂）",
                     "option": [
@@ -2539,7 +2689,7 @@
                 },
                 {
                     "name": "399. 杂贺孙一（4星·弓）",
-                    "label": "399. 杂贺孙一（4星·弓）",
+                    "label": "399. 杂贺孙一（4星·弓）(205200)",
                     "option": [
                         "强化从者-目标-205200"
                     ],
@@ -20794,6 +20944,36 @@
             "default": "468. 希波吕忒",
             "cases": [
                 {
+                    "name": "485. 杂贺孙一",
+                    "label": "485. 杂贺孙一",
+                    "option": [
+                        "强化从者-目标-406100"
+                    ],
+                    "pipeline_override": {
+                        "执行强化从者": {
+                            "attach": {
+                                "servant_id": "406100"
+                            }
+                        },
+                        "强化从者-筛选职介": {
+                            "recognition": {
+                                "param": {
+                                    "template": "强化从者/职介-骑兵.png"
+                                }
+                            }
+                        },
+                        "强化从者-筛选星级": {
+                            "recognition": {
+                                "param": {
+                                    "template": "整理礼物盒/4星未选中.png"
+                                }
+                            }
+                        }
+                    },
+                    "description": "已选从者：杂贺孙一\n\n<img src=\"resource/base/image/servant_face/f_4061000.png\" width=\"79\" height=\"79\" alt=\"杂贺孙一头像\" />",
+                    "icon": "resource/base/image/servant_face/f_4061000.png"
+                },
+                {
                     "name": "468. 希波吕忒",
                     "label": "468. 希波吕忒",
                     "option": [
@@ -22344,6 +22524,36 @@
             "label": "从者",
             "default": "447. 吾绰",
             "cases": [
+                {
+                    "name": "486. 松永久秀",
+                    "label": "486. 松永久秀",
+                    "option": [
+                        "强化从者-目标-705500"
+                    ],
+                    "pipeline_override": {
+                        "执行强化从者": {
+                            "attach": {
+                                "servant_id": "705500"
+                            }
+                        },
+                        "强化从者-筛选职介": {
+                            "recognition": {
+                                "param": {
+                                    "template": "强化从者/职介-狂战士.png"
+                                }
+                            }
+                        },
+                        "强化从者-筛选星级": {
+                            "recognition": {
+                                "param": {
+                                    "template": "整理礼物盒/4星未选中.png"
+                                }
+                            }
+                        }
+                    },
+                    "description": "已选从者：松永久秀\n\n<img src=\"resource/base/image/servant_face/f_7055000.png\" width=\"79\" height=\"79\" alt=\"松永久秀头像\" />",
+                    "icon": "resource/base/image/servant_face/f_7055000.png"
+                },
                 {
                     "name": "447. 吾绰",
                     "label": "447. 吾绰",
@@ -24943,6 +25153,36 @@
             "label": "从者",
             "default": "459. 所罗门",
             "cases": [
+                {
+                    "name": "484. 卑弥呼＆壹与",
+                    "label": "484. 卑弥呼＆壹与",
+                    "option": [
+                        "强化从者-目标-2801400"
+                    ],
+                    "pipeline_override": {
+                        "执行强化从者": {
+                            "attach": {
+                                "servant_id": "2801400"
+                            }
+                        },
+                        "强化从者-筛选职介": {
+                            "recognition": {
+                                "param": {
+                                    "template": "强化从者/职介-伪装者.png"
+                                }
+                            }
+                        },
+                        "强化从者-筛选星级": {
+                            "recognition": {
+                                "param": {
+                                    "template": "整理礼物盒/5星未选中.png"
+                                }
+                            }
+                        }
+                    },
+                    "description": "已选从者：卑弥呼＆壹与\n\n<img src=\"resource/base/image/servant_face/f_28014000.png\" width=\"79\" height=\"79\" alt=\"卑弥呼＆壹与头像\" />",
+                    "icon": "resource/base/image/servant_face/f_28014000.png"
+                },
                 {
                     "name": "459. 所罗门",
                     "label": "459. 所罗门",
@@ -27716,6 +27956,36 @@
             "default": "478. 莉莉丝",
             "cases": [
                 {
+                    "name": "483. タマモアリア",
+                    "label": "483. タマモアリア",
+                    "option": [
+                        "强化从者-目标-406000"
+                    ],
+                    "pipeline_override": {
+                        "执行强化从者": {
+                            "attach": {
+                                "servant_id": "406000"
+                            }
+                        },
+                        "强化从者-筛选职介": {
+                            "recognition": {
+                                "param": {
+                                    "template": "强化从者/职介-骑兵.png"
+                                }
+                            }
+                        },
+                        "强化从者-筛选星级": {
+                            "recognition": {
+                                "param": {
+                                    "template": "整理礼物盒/5星未选中.png"
+                                }
+                            }
+                        }
+                    },
+                    "description": "已选从者：タマモアリア\n\n<img src=\"resource/base/image/servant_face/f_4060000.png\" width=\"79\" height=\"79\" alt=\"タマモアリア头像\" />",
+                    "icon": "resource/base/image/servant_face/f_4060000.png"
+                },
+                {
                     "name": "478. 莉莉丝",
                     "label": "478. 莉莉丝",
                     "option": [
@@ -28966,6 +29236,36 @@
             "label": "从者",
             "default": "413. 苍崎青子",
             "cases": [
+                {
+                    "name": "487. 炸药利休",
+                    "label": "487. 炸药利休",
+                    "option": [
+                        "强化从者-目标-2501700"
+                    ],
+                    "pipeline_override": {
+                        "执行强化从者": {
+                            "attach": {
+                                "servant_id": "2501700"
+                            }
+                        },
+                        "强化从者-筛选职介": {
+                            "recognition": {
+                                "param": {
+                                    "template": "强化从者/职介-降临者.png"
+                                }
+                            }
+                        },
+                        "强化从者-筛选星级": {
+                            "recognition": {
+                                "param": {
+                                    "template": "整理礼物盒/5星未选中.png"
+                                }
+                            }
+                        }
+                    },
+                    "description": "已选从者：炸药利休\n\n<img src=\"resource/base/image/servant_face/f_25017000.png\" width=\"79\" height=\"79\" alt=\"炸药利休头像\" />",
+                    "icon": "resource/base/image/servant_face/f_25017000.png"
+                },
                 {
                     "name": "413. 苍崎青子",
                     "label": "413. 苍崎青子",
@@ -39696,6 +39996,116 @@
             },
             "description": "已选从者：代达罗斯\n\n<img src=\"resource/base/image/servant_face/f_7054000.png\" width=\"79\" height=\"79\" alt=\"代达罗斯头像\" />",
             "icon": "resource/base/image/servant_face/f_7054000.png"
+        },
+        "强化从者-目标-406000": {
+            "type": "input",
+            "label": "目标等级",
+            "inputs": [
+                {
+                    "name": "target_level_406000",
+                    "label": "目标等级（1-120，默认满破 90）",
+                    "default": "90",
+                    "pipeline_type": "int",
+                    "verify": "^(1[0-2][0-9]|[1-9][0-9]?)$"
+                }
+            ],
+            "pipeline_override": {
+                "执行强化从者": {
+                    "attach": {
+                        "target_level": "{target_level_406000}"
+                    }
+                }
+            },
+            "description": "已选从者：タマモアリア\n\n<img src=\"resource/base/image/servant_face/f_4060000.png\" width=\"79\" height=\"79\" alt=\"タマモアリア头像\" />",
+            "icon": "resource/base/image/servant_face/f_4060000.png"
+        },
+        "强化从者-目标-2801400": {
+            "type": "input",
+            "label": "目标等级",
+            "inputs": [
+                {
+                    "name": "target_level_2801400",
+                    "label": "目标等级（1-120，默认满破 90）",
+                    "default": "90",
+                    "pipeline_type": "int",
+                    "verify": "^(1[0-2][0-9]|[1-9][0-9]?)$"
+                }
+            ],
+            "pipeline_override": {
+                "执行强化从者": {
+                    "attach": {
+                        "target_level": "{target_level_2801400}"
+                    }
+                }
+            },
+            "description": "已选从者：卑弥呼＆壹与\n\n<img src=\"resource/base/image/servant_face/f_28014000.png\" width=\"79\" height=\"79\" alt=\"卑弥呼＆壹与头像\" />",
+            "icon": "resource/base/image/servant_face/f_28014000.png"
+        },
+        "强化从者-目标-406100": {
+            "type": "input",
+            "label": "目标等级",
+            "inputs": [
+                {
+                    "name": "target_level_406100",
+                    "label": "目标等级（1-120，默认满破 80）",
+                    "default": "80",
+                    "pipeline_type": "int",
+                    "verify": "^(1[0-2][0-9]|[1-9][0-9]?)$"
+                }
+            ],
+            "pipeline_override": {
+                "执行强化从者": {
+                    "attach": {
+                        "target_level": "{target_level_406100}"
+                    }
+                }
+            },
+            "description": "已选从者：杂贺孙一\n\n<img src=\"resource/base/image/servant_face/f_4061000.png\" width=\"79\" height=\"79\" alt=\"杂贺孙一头像\" />",
+            "icon": "resource/base/image/servant_face/f_4061000.png"
+        },
+        "强化从者-目标-705500": {
+            "type": "input",
+            "label": "目标等级",
+            "inputs": [
+                {
+                    "name": "target_level_705500",
+                    "label": "目标等级（1-120，默认满破 80）",
+                    "default": "80",
+                    "pipeline_type": "int",
+                    "verify": "^(1[0-2][0-9]|[1-9][0-9]?)$"
+                }
+            ],
+            "pipeline_override": {
+                "执行强化从者": {
+                    "attach": {
+                        "target_level": "{target_level_705500}"
+                    }
+                }
+            },
+            "description": "已选从者：松永久秀\n\n<img src=\"resource/base/image/servant_face/f_7055000.png\" width=\"79\" height=\"79\" alt=\"松永久秀头像\" />",
+            "icon": "resource/base/image/servant_face/f_7055000.png"
+        },
+        "强化从者-目标-2501700": {
+            "type": "input",
+            "label": "目标等级",
+            "inputs": [
+                {
+                    "name": "target_level_2501700",
+                    "label": "目标等级（1-120，默认满破 90）",
+                    "default": "90",
+                    "pipeline_type": "int",
+                    "verify": "^(1[0-2][0-9]|[1-9][0-9]?)$"
+                }
+            ],
+            "pipeline_override": {
+                "执行强化从者": {
+                    "attach": {
+                        "target_level": "{target_level_2501700}"
+                    }
+                }
+            },
+            "description": "已选从者：炸药利休\n\n<img src=\"resource/base/image/servant_face/f_25017000.png\" width=\"79\" height=\"79\" alt=\"炸药利休头像\" />",
+            "icon": "resource/base/image/servant_face/f_25017000.png"
         },
         "强化从者-目标-306500": {
             "type": "input",

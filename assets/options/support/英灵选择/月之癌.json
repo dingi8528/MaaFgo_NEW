@@ -6,6 +6,22 @@
             "default": "2300100",
             "cases": [
                 {
+                    "name": "2301200",
+                    "label": "476. Kingprotea",
+                    "pipeline_override": {
+                        "助战action": {
+                            "attach": {
+                                "servant": "2301200"
+                            }
+                        }
+                    },
+                    "icon": "resource/base/image/servant_face/f_23012000.png",
+                    "option": [
+                        "助战信息-2301200",
+                        "宝具等级"
+                    ]
+                },
+                {
                     "name": "2301100",
                     "label": "448. 玉兔",
                     "pipeline_override": {
@@ -410,6 +426,27 @@
                 "助战action": {
                     "attach": {
                         "level": "{support_level_2300600}"
+                    }
+                }
+            }
+        },
+        "助战信息-2301200": {
+            "type": "input",
+            "label": "英灵等级",
+            "description": "已选助战：Kingprotea\n\n<img src=\"resource/base/image/servant_face/f_23012000.png\" width=\"79\" height=\"79\" alt=\"Kingprotea头像\" />",
+            "icon": "resource/base/image/servant_face/f_23012000.png",
+            "inputs": [
+                {
+                    "name": "support_level_2301200",
+                    "label": "英灵等级",
+                    "default": "90",
+                    "pipeline_type": "int"
+                }
+            ],
+            "pipeline_override": {
+                "助战action": {
+                    "attach": {
+                        "level": "{support_level_2301200}"
                     }
                 }
             }

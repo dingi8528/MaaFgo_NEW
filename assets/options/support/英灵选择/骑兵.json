@@ -6,6 +6,54 @@
             "default": "403400",
             "cases": [
                 {
+                    "name": "406100",
+                    "label": "485. 杂贺孙一",
+                    "pipeline_override": {
+                        "助战action": {
+                            "attach": {
+                                "servant": "406100"
+                            }
+                        }
+                    },
+                    "icon": "resource/base/image/servant_face/f_4061000.png",
+                    "option": [
+                        "助战信息-406100",
+                        "宝具等级"
+                    ]
+                },
+                {
+                    "name": "406000",
+                    "label": "483. タマモアリア",
+                    "pipeline_override": {
+                        "助战action": {
+                            "attach": {
+                                "servant": "406000"
+                            }
+                        }
+                    },
+                    "icon": "resource/base/image/servant_face/f_4060000.png",
+                    "option": [
+                        "助战信息-406000",
+                        "宝具等级"
+                    ]
+                },
+                {
+                    "name": "405900",
+                    "label": "478. 莉莉丝",
+                    "pipeline_override": {
+                        "助战action": {
+                            "attach": {
+                                "servant": "405900"
+                            }
+                        }
+                    },
+                    "icon": "resource/base/image/servant_face/f_4059000.png",
+                    "option": [
+                        "助战信息-405900",
+                        "宝具等级"
+                    ]
+                },
+                {
                     "name": "405600",
                     "label": "468. 希波吕忒",
                     "pipeline_override": {
@@ -1816,6 +1864,69 @@
                 "助战action": {
                     "attach": {
                         "level": "{support_level_401800}"
+                    }
+                }
+            }
+        },
+        "助战信息-405900": {
+            "type": "input",
+            "label": "英灵等级",
+            "description": "已选助战：莉莉丝\n\n<img src=\"resource/base/image/servant_face/f_4059000.png\" width=\"79\" height=\"79\" alt=\"莉莉丝头像\" />",
+            "icon": "resource/base/image/servant_face/f_4059000.png",
+            "inputs": [
+                {
+                    "name": "support_level_405900",
+                    "label": "英灵等级",
+                    "default": "90",
+                    "pipeline_type": "int"
+                }
+            ],
+            "pipeline_override": {
+                "助战action": {
+                    "attach": {
+                        "level": "{support_level_405900}"
+                    }
+                }
+            }
+        },
+        "助战信息-406000": {
+            "type": "input",
+            "label": "英灵等级",
+            "description": "已选助战：タマモアリア\n\n<img src=\"resource/base/image/servant_face/f_4060000.png\" width=\"79\" height=\"79\" alt=\"タマモアリア头像\" />",
+            "icon": "resource/base/image/servant_face/f_4060000.png",
+            "inputs": [
+                {
+                    "name": "support_level_406000",
+                    "label": "英灵等级",
+                    "default": "90",
+                    "pipeline_type": "int"
+                }
+            ],
+            "pipeline_override": {
+                "助战action": {
+                    "attach": {
+                        "level": "{support_level_406000}"
+                    }
+                }
+            }
+        },
+        "助战信息-406100": {
+            "type": "input",
+            "label": "英灵等级",
+            "description": "已选助战：杂贺孙一\n\n<img src=\"resource/base/image/servant_face/f_4061000.png\" width=\"79\" height=\"79\" alt=\"杂贺孙一头像\" />",
+            "icon": "resource/base/image/servant_face/f_4061000.png",
+            "inputs": [
+                {
+                    "name": "support_level_406100",
+                    "label": "英灵等级",
+                    "default": "90",
+                    "pipeline_type": "int"
+                }
+            ],
+            "pipeline_override": {
+                "助战action": {
+                    "attach": {
+                        "level": "{support_level_406100}"
                     }
                 }
             }

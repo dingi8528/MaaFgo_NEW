@@ -1,4 +1,4 @@
-"""助战从者显示优化：只改显示与顺序，不改变已保存选择及运行参数。"""
+"""助战从者补齐、显示排序和已保存选择的兼容性。"""
 import copy
 import json
 from pathlib import Path
@@ -66,6 +66,21 @@ class SupportServantOptionTests(unittest.TestCase):
             case["label"] = old["label"]
         self.assertEqual(restored, before)
         self.assertEqual(updated, generator.build_servant_options(updated, "剑士", catalog))
+
+    def test_missing_support_uses_catalog_portrait_and_keeps_existing_options(self):
+        document = self.fixture()
+        options = document["option"]
+        options["魔术师"] = options.pop("剑士")
+        before = copy.deepcopy(document)
+        records = {"100": {}, "900": {}, "9935530": self.servants["9935530"]}
+        generator.add_missing_candidates(document, "魔术师", records)
+        case = options["魔术师"]["cases"].pop()
+        self.assertEqual(case["icon"], "resource/base/image/servant_face/f_99355000.png")
+        self.assertEqual(case["option"], ["助战信息-9935530", "宝具等级"])
+        level = options.pop("助战信息-9935530")
+        self.assertEqual(level["pipeline_override"]["助战action"]["attach"]["level"],
+                         "{support_level_9935530}")
+        self.assertEqual(document, before)
 
     def test_corrected_collection_number_replaces_old_prefix_without_changing_name(self):
         original = self.fixture()

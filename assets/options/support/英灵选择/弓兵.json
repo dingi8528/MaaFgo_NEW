@@ -6,6 +6,22 @@
             "default": "204100",
             "cases": [
                 {
+                    "name": "205600",
+                    "label": "480. 小野小町",
+                    "pipeline_override": {
+                        "助战action": {
+                            "attach": {
+                                "servant": "205600"
+                            }
+                        }
+                    },
+                    "icon": "resource/base/image/servant_face/f_2056000.png",
+                    "option": [
+                        "助战信息-205600",
+                        "宝具等级"
+                    ]
+                },
+                {
                     "name": "205500",
                     "label": "470. 乌尔德",
                     "pipeline_override": {
@@ -1890,6 +1906,27 @@
                 "助战action": {
                     "attach": {
                         "level": "{support_level_204700}"
+                    }
+                }
+            }
+        },
+        "助战信息-205600": {
+            "type": "input",
+            "label": "英灵等级",
+            "description": "已选助战：小野小町\n\n<img src=\"resource/base/image/servant_face/f_2056000.png\" width=\"79\" height=\"79\" alt=\"小野小町头像\" />",
+            "icon": "resource/base/image/servant_face/f_2056000.png",
+            "inputs": [
+                {
+                    "name": "support_level_205600",
+                    "label": "英灵等级",
+                    "default": "90",
+                    "pipeline_type": "int"
+                }
+            ],
+            "pipeline_override": {
+                "助战action": {
+                    "attach": {
+                        "level": "{support_level_205600}"
                     }
                 }
             }

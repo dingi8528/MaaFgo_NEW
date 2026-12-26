@@ -6,6 +6,38 @@
             "default": "501500",
             "cases": [
                 {
+                    "name": "506100",
+                    "label": "489. 天草四郎〔圣诞〕",
+                    "pipeline_override": {
+                        "助战action": {
+                            "attach": {
+                                "servant": "506100"
+                            }
+                        }
+                    },
+                    "icon": "resource/base/image/servant_face/f_5061000.png",
+                    "option": [
+                        "助战信息-506100",
+                        "宝具等级"
+                    ]
+                },
+                {
+                    "name": "506000",
+                    "label": "477. 比肖内",
+                    "pipeline_override": {
+                        "助战action": {
+                            "attach": {
+                                "servant": "506000"
+                            }
+                        }
+                    },
+                    "icon": "resource/base/image/servant_face/f_5060000.png",
+                    "option": [
+                        "助战信息-506000",
+                        "宝具等级"
+                    ]
+                },
+                {
                     "name": "505600",
                     "label": "467. 普勒拉蒂",
                     "pipeline_override": {
@@ -434,6 +466,22 @@
                     "icon": "resource/base/image/servant_face/f_5030000.png",
                     "option": [
                         "助战信息-503000",
+                        "宝具等级"
+                    ]
+                },
+                {
+                    "name": "9935530",
+                    "label": "152. 所罗门",
+                    "pipeline_override": {
+                        "助战action": {
+                            "attach": {
+                                "servant": "9935530"
+                            }
+                        }
+                    },
+                    "icon": "resource/base/image/servant_face/f_99355000.png",
+                    "option": [
+                        "助战信息-9935530",
                         "宝具等级"
                     ]
                 },
@@ -1927,6 +1975,69 @@
                 "助战action": {
                     "attach": {
                         "level": "{support_level_505300}"
+                    }
+                }
+            }
+        },
+        "助战信息-506000": {
+            "type": "input",
+            "label": "英灵等级",
+            "description": "已选助战：比肖内\n\n<img src=\"resource/base/image/servant_face/f_5060000.png\" width=\"79\" height=\"79\" alt=\"比肖内头像\" />",
+            "icon": "resource/base/image/servant_face/f_5060000.png",
+            "inputs": [
+                {
+                    "name": "support_level_506000",
+                    "label": "英灵等级",
+                    "default": "90",
+                    "pipeline_type": "int"
+                }
+            ],
+            "pipeline_override": {
+                "助战action": {
+                    "attach": {
+                        "level": "{support_level_506000}"
+                    }
+                }
+            }
+        },
+        "助战信息-9935530": {
+            "type": "input",
+            "label": "英灵等级",
+            "description": "已选助战：所罗门\n\n<img src=\"resource/base/image/servant_face/f_99355000.png\" width=\"79\" height=\"79\" alt=\"所罗门头像\" />",
+            "icon": "resource/base/image/servant_face/f_99355000.png",
+            "inputs": [
+                {
+                    "name": "support_level_9935530",
+                    "label": "英灵等级",
+                    "default": "90",
+                    "pipeline_type": "int"
+                }
+            ],
+            "pipeline_override": {
+                "助战action": {
+                    "attach": {
+                        "level": "{support_level_9935530}"
+                    }
+                }
+            }
+        },
+        "助战信息-506100": {
+            "type": "input",
+            "label": "英灵等级",
+            "description": "已选助战：天草四郎〔圣诞〕\n\n<img src=\"resource/base/image/servant_face/f_5061000.png\" width=\"79\" height=\"79\" alt=\"天草四郎〔圣诞〕头像\" />",
+            "icon": "resource/base/image/servant_face/f_5061000.png",
+            "inputs": [
+                {
+                    "name": "support_level_506100",
+                    "label": "英灵等级",
+                    "default": "90",
+                    "pipeline_type": "int"
+                }
+            ],
+            "pipeline_override": {
+                "助战action": {
+                    "attach": {
+                        "level": "{support_level_506100}"
                     }
                 }
             }
