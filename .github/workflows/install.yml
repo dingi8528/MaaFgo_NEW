@@ -124,7 +124,8 @@ jobs:
         with:
           repository: xlxyvergil/MXU-scan_select-
           fileName: "MXU-${{ matrix.platform }}-${{ matrix.arch }}*"
-          latest: true
+          tag: ${{ vars.MAAFGO_MXU_TAG }}
+          latest: ${{ vars.MAAFGO_MXU_TAG == '' }}
           out-file-path: "MXU"
           extract: true
 
@@ -188,12 +189,29 @@ jobs:
             mkdir -p install-mxu
             if [ -f "MXU/mxu.exe" ]; then
               cp MXU/mxu.exe install-mxu/MaaFgo.exe
+              if [ -f "MXU/WebView2Loader.dll" ]; then
+                cp MXU/WebView2Loader.dll install-mxu/WebView2Loader.dll
+              fi
             elif [ -f "MXU/mxu" ]; then
               cp MXU/mxu install-mxu/MaaFgo
             fi
           else
             echo "MXU directory not found, skipping copy."
           fi
+
+      - name: Verify packaged MaaFGO MCP
+        if: matrix.platform == 'win'
+        shell: bash
+        env:
+          MXU_VERSION: ${{ steps.download_mxu.outputs.tag_name }}
+          REQUIRE_MCP: ${{ vars.MAAFGO_REQUIRE_MCP == 'true' }}
+        run: |
+          args=()
+          if [[ "$REQUIRE_MCP" == true ]]; then
+            args+=(--require-mcp)
+          fi
+          python -I -B tools/verify_mxu_mcp.py install-mxu --mxu-version "$MXU_VERSION" "${args[@]}" \
+            | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Get clean version
         id: get_version
