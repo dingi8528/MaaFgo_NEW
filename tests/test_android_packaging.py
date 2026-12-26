@@ -570,6 +570,44 @@ class AndroidInterfaceTests(unittest.TestCase):
         for name in ("rec.onnx", "det.onnx", "keys.txt"):
             (root / "assets/resource/model/ocr" / name).write_bytes(b"fixture")
 
+    def test_prepare_excludes_local_samples_and_debug_tools_but_keeps_runtime_files(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.write_prepare_support(root)
+            android.write_json(root / "assets/interface.json", self.fixture())
+            excluded = [
+                "agent/maafgo_mcp.py", "resource/base/pipeline/.自动编队.mpe.json",
+                "resource/base/pipeline/测试点击.json", "resource/base/pipeline/自动助战测试导航.json",
+                "resource/base/pipeline/自动编队测试导航.json", "resource/base/image/100130@0.png",
+                "resource/base/image/f_1001300.png", "resource/base/image/f_94003400.png",
+                "resource/cn/image/test.png", "resource/cn/image/术.png",
+                *(f"resource/cn/image/test{i}.png" for i in range(2, 6)),
+                "resource/base/image/强化从者/实机头像/来源.manifest",
+                "resource/cn/image/友情召唤/来源清单.manifest", "resource/base/model/.gitignore",
+            ]
+            kept = [
+                "resource/base/image/ServantStatus/manifest", "resource/base/image/servant_face/f_1001300.png",
+                "resource/base/image/EquipFaces/list/f_94003400.png", "resource/cn/image/职介/术.png",
+                "resource/base/pipeline/自动编队.json", "agent/custom/support_helpers.py",
+            ]
+            for name in excluded + kept:
+                path = (root if name.startswith("agent/") else root / "assets") / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(b"{}" if name in kept else b"local only")
+            output = root / "Android/assets"
+            android.prepare(root, output, abi="x86_64")
+            hashes = android.read_json(root / "Android/out/resource-sha256.json")
+            for name in excluded:
+                with self.subTest(excluded=name):
+                    self.assertFalse((output / name).exists())
+                    self.assertNotIn(name, hashes)
+                    original = (root if name.startswith("agent/") else root / "assets") / name
+                    self.assertEqual(original.read_bytes(), b"local only")
+            for name in kept:
+                with self.subTest(kept=name):
+                    self.assertEqual((output / name).read_bytes(), b"{}")
+                    self.assertIn(name, hashes)
+
     def test_prepare_omits_desktop_editor_but_preserves_native_formation(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
