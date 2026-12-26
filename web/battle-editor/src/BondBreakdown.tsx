@@ -1,6 +1,6 @@
 import {useState} from 'react';
 import {ArrowRight,Calculator} from 'lucide-react';
-import {members,servantFor} from './model';
+import {memberLabel,members,servantFor} from './model';
 import type {Catalog,Json} from './model';
 import {SummaryPortrait} from './SummaryPortrait';
 
@@ -16,7 +16,7 @@ interface BondRow {
 }
 
 interface Breakdown {
- bondBase:number; frontSupportPercent:number; before:BondRow[]; after:BondRow[];
+ bondBase:number; frontSupportPercent:number; before:BondRow[]; after:BondRow[]; excludeBondSlots?:number[];
 }
 
 const points=(value:number)=>value.toLocaleString('zh-CN');
@@ -38,7 +38,7 @@ function BonusTile({bonus,catalog}:{bonus:BondBonus;catalog:Catalog}) {
 
 export function BondBreakdown({breakdown,data,catalog}:{breakdown:Breakdown;data:Json;catalog:Catalog}) {
  const [stage,setStage]=useState<'before'|'after'>('after');
- const {bondBase,frontSupportPercent}=breakdown;
+ const {bondBase,frontSupportPercent,excludeBondSlots=[]}=breakdown;
  const rows=breakdown[stage],roster=members(data);
  return <section className="bond-breakdown" aria-label="羁绊计算明细">
   <div className="bond-breakdown-heading">
@@ -47,7 +47,8 @@ export function BondBreakdown({breakdown,data,catalog}:{breakdown:Breakdown;data
     {(['before','after'] as const).map(key=><button key={key} type="button" aria-pressed={stage===key} onClick={()=>setStage(key)}>{key==='after'?'优化后':'优化前'}</button>)}
    </div>
   </div>
-  {rows.length===0?<p>这支队伍没有自有从者，预估总羁绊为 0。</p>:<>
+  {excludeBondSlots.length>0&&<p className="bond-skipped">本次不统计{excludeBondSlots.map(slot=>`${slot+1}号位「${memberLabel(roster[slot],catalog)}」`).join('、')}的个人羁绊。所带礼装仍按生效条件计算。</p>}
+  {rows.length===0?<p>{excludeBondSlots.length?'本次没有计入羁绊的自有从者':'这支队伍没有自有从者'}，预估总羁绊为 0。</p>:<>
    <p>关卡基础 {points(bondBase)}{frontSupportPercent>0&&` · 助战在前排，全体 +${frontSupportPercent}%`}。先计算站位加成后的羁绊，再乘以礼装百分比之和算出额外点数。两步分别向下取整，最后加固定点数。</p>
    {rows.map(row=>{
     const servant=servantFor(catalog,row.servantId,roster[row.slot]);

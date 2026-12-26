@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {createElement} from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {BondBreakdown} from './BondBreakdown';
+import {BondSlotExclusions} from './BondSlotExclusions';
 import {ServantBrowser} from './ServantBrowser';
 import {bondResultTeam,reservedBondSupport} from './bondOptimizerModel';
 import {newBattle,type Catalog} from './model';
@@ -117,6 +118,23 @@ test('bulk exclusions replace old alias IDs with the canonical ID and remove bot
  assert.deepEqual(updateBondExclusions([5,100,101,102],matches,false),[5]);
 });
 
+test('only existing own slots can skip personal bond, independent of known levels and support identity',()=>{
+ const roster=[{svtId:101},{svtId:100,supportType:'friend'},null,{svtId:300},null,{svtId:200}];
+ const catalog=browserCatalog({100:15,200:0});
+ const render=()=>renderToStaticMarkup(createElement(BondSlotExclusions,{roster,catalog,reserved:1,selected:[0,3],onChange:()=>{}}));
+ const controls=render().match(/<input[^>]*>/g)??[];
+ assert.equal(controls.length,3);
+ assert.match(controls[0],/1号位 · 甲从者 · 羁绊 15.*checked/);
+ assert.match(controls[1],/4号位 · 丙从者.*checked/);
+ assert.match(controls[2],/6号位 · 乙从者 · 羁绊 0/);
+ assert.doesNotMatch(controls[2],/checked/);
+ for(const supportType of ['npc','fixed','friend']){
+  roster[1]={svtId:200,supportType};
+  assert.equal(render().match(/<input/g)?.length,3);
+ }
+ roster[1]=null;
+ assert.match(render(),/预留助战/);
+});
 test('reserve last empty slot but follow an explicitly selected support',()=>{
  const d=newBattle();assert.equal(reservedBondSupport(d),5);
  d.team.onFieldSvts[0]={svtId:100};d.team.backupSvts[2]={svtId:200};assert.equal(reservedBondSupport(d),4);
@@ -188,4 +206,15 @@ test('bond details handle no own servants and no matching CE without inventing a
  const html=renderToStaticMarkup(createElement(BondBreakdown,{data,catalog,breakdown:{...breakdown,after:[row]}}));
  assert.match(html,/从者 #500/);assert.match(html,/候补/);assert.match(html,/无礼装加成/);
  assert.doesNotMatch(html,/展开礼装来源|全体 \+4%/);
+});
+
+test('details distinguish an excluded party from an empty one, using the slots returned for this plan',()=>{
+ const data=newBattle(),catalog=browserCatalog();
+ data.team.backupSvts[2]={svtId:101};
+ const breakdown={bondBase:1000,frontSupportPercent:0,before:[],after:[],excludeBondSlots:[5]};
+ const html=renderToStaticMarkup(createElement(BondBreakdown,{data,catalog,breakdown}));
+ assert.match(html,/6号位「甲从者」/);
+ assert.match(html,/礼装仍按生效条件计算/);
+ assert.match(html,/预估总羁绊为 0/);
+ assert.doesNotMatch(html,/这支队伍没有自有从者|<article/);
 });

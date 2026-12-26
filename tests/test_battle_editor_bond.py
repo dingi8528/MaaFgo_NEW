@@ -314,6 +314,92 @@ class BondEditorTests(unittest.TestCase):
                 self.assertEqual(result['data']['actions'], before['actions'])
                 self.assertEqual(data, before)
 
+    def test_unscored_slots_still_use_cost_and_identity_and_supply_equipment_bonuses(self):
+        planner = self.planner()
+        data = self.data()
+        data['team']['onFieldSvts'][0].update(svtId=101, equip1={'id':20, 'limitBreak':True})
+        data['team']['onFieldSvts'][1] = {'svtId':200, 'supportType':'friend'}
+        data['team']['backupSvts'] = [{'svtId':400, 'equip1':{'id':30}}, None,
+                                     {'svtId':300, 'equip1':{'id':50}}]
+        before = copy.deepcopy(data)
+        # 1 号位是 100 的别名。即便有空位和足够 COST，也不能补入 100 或 400。
+        options = {'excludeBondSlots':[3, 0], 'excludeServantIds':[200, 500], 'bondBase':1000}
+        for prefer_full in (False, True):
+            with self.subTest(prefer_full=prefer_full):
+                result = planner.optimize(data, {**options, 'preferFullEquips':prefer_full})
+                self.assertEqual(result['data'], before)
+                self.assertEqual(result['summary']['gain'], 0)
+                self.assertEqual(result['breakdown']['excludeBondSlots'], [0, 3])
+                for stage in ('before', 'after'):
+                    self.assertEqual(result['summary'][stage+'Cost'], 57)
+                    self.assertEqual(result['summary'][stage+'Bond'], 1298)
+                    row, = result['breakdown'][stage]
+                    # 6 号位保留后排身份，前排助战 +4%，再算女性 +20% 和固定 +50。
+                    self.assertEqual((row['slot'], row['basePoints'], row['total']), (5, 1040, 1298))
+                    self.assertEqual({(b['slot'], b['equipId']) for b in row['bonuses']}, {(0, 20), (3, 30)})
+        with self.assertRaisesRegex(EditorError, 'COST'):
+            planner.optimize(data, {**options, 'costLimit':56})
+        with self.assertRaisesRegex(EditorError, '职阶'):
+            planner.optimize(data, {**options, 'allowedClassKeys':['saber', 'archer']})
+        self.assertEqual(data, before)
+
+    def test_unscored_wearer_changes_best_recruit_and_equipment_in_both_strategies(self):
+        planner = self.planner()
+        planner.equips[10]['bond'] = {'bonus_type':'percent', 'bonus':25, 'target':'male'}
+        data = self.data()
+        data['team']['onFieldSvts'][0]['equip1'] = {'id':20, 'limitBreak':True}
+        # 预算只够再补一名五星和全队一张礼装。两位女性各 +20% 优于单人 +25%。
+        options = {'costLimit':44, 'bondBase':1000, 'modifyEquips':True, 'excludeServantIds':[300, 400]}
+        for prefer_full in (False, True):
+            with self.subTest(prefer_full=prefer_full):
+                opts = {**options, 'preferFullEquips':prefer_full}
+                normal = planner.optimize(data, opts)
+                first, second = self.members(normal['data'])[:2]
+                self.assertEqual((first['equip1']['id'], second['svtId']), (20, 500))
+                # 排除 1 号位收益后，仍可用她的礼装位给新补入的男性 +25%。
+                result = planner.optimize(data, {**opts, 'excludeBondSlots':[0]})
+                first, second = self.members(result['data'])[:2]
+                self.assertEqual((first['svtId'], first['equip1']['id'], second['svtId']), (100, 10, 200))
+                self.assertEqual(result['breakdown']['before'], [])
+                row, = result['breakdown']['after']
+                self.assertEqual((row['slot'], row['total']), (1, 1500))
+                summary = result['summary']
+                self.assertEqual((summary['beforeBond'], summary['afterBond'], summary['gain']), (0, 1500, 1500))
+
+    def test_excluding_only_capped_member_without_recruits_keeps_the_original_equipment(self):
+        planner = self.planner()
+        planner.owned_servants[100].update(bond_level=15, bond_limit=15)
+        data = self.data()
+        before = copy.deepcopy(data)
+        options = {'excludeServantIds':[200, 300, 400, 500]}
+        normal = planner.optimize(data, options)
+        self.assertNotIn('excludeBondSlots', normal['breakdown'])
+        self.assertGreater(normal['summary']['afterBond'], 0)
+        self.assertTrue(any('羁绊上限' in text for text in normal['warnings']))
+        for prefer_full in (False, True):
+            with self.subTest(prefer_full=prefer_full):
+                result = planner.optimize(data, {**options, 'excludeBondSlots':[0], 'modifyEquips':True,
+                                                 'preferFullEquips':prefer_full})
+                self.assertEqual(result['data'], before)
+                self.assertEqual(result['changes'], [])
+                self.assertEqual(result['breakdown']['before'], [])
+                self.assertEqual(result['breakdown']['after'], [])
+                self.assertEqual(result['summary']['afterBond'], 0)
+                self.assertFalse(any('羁绊上限' in text for text in result['warnings']))
+        with self.assertRaisesRegex(EditorError, 'COST'):
+            planner.optimize(data, {**options, 'excludeBondSlots':[0], 'modifyEquips':True, 'costLimit':16})
+
+    def test_excluding_bond_requires_distinct_occupied_own_slots(self):
+        planner = self.planner()
+        data = self.data()
+        data['team']['onFieldSvts'][1] = {'svtId':200, 'supportType':'friend'}
+        before = copy.deepcopy(data)
+        self.assertEqual(planner.settings()['defaults']['excludeBondSlots'], [])
+        for slots in (None, 0, [False], ['0'], [0.0], [-1], [6], [0, 0], [1], [0, 3]):
+            with self.subTest(slots=slots), self.assertRaisesRegex(EditorError, '号位'):
+                planner.optimize(data, {'excludeBondSlots':slots})
+        self.assertEqual(data, before)
+
     def test_default_bond_cap_filter_applies_to_both_strategies_and_retains_current_members(self):
         self.assertEqual(self.planner().settings()['inventory']['servants']['bondKnown'], 0)
         rows = [

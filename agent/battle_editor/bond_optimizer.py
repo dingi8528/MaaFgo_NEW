@@ -41,13 +41,29 @@ DEFAULT_OPTIONS = {'costLimit':117, 'bondBase':1200, 'preferredRarity':5,
                    'ownedServantsOnly':True, 'ownedEquipsOnly':True,
                    'modifyEquips':False, 'confirmedMlbOnly':False,
                    'excludeMaxBondServants':True,
-                   'reservedSupportSlot':None, 'excludeServantIds':[], 'currentCost':None}
+                   'reservedSupportSlot':None, 'excludeServantIds':[], 'excludeBondSlots':[], 'currentCost':None}
 
 
 def _integer(value, label, minimum, maximum):
     if type(value) is not int or not minimum <= value <= maximum:
         raise EditorError('bond_option_invalid', f'{label}必须是{minimum}～{maximum}的整数')
     return value
+
+
+def _excluded_bond_slots(value, roster, supports):
+    label = '“本次不计羁绊的号位”'
+    if not isinstance(value, list) or any(type(slot) is not int or not 0 <= slot < len(roster) for slot in value):
+        raise EditorError('bond_option_invalid', f'无法读取{label}，请重新打开“自动羁绊最大化”，从 1～6 号位中勾选已上阵的自有从者。')
+    slots = set()
+    for slot in value:
+        if slot in slots:
+            raise EditorError('bond_option_invalid', f'{label}中第{slot+1}号位重复。请重新打开“自动羁绊最大化”，每个号位只勾选一次。')
+        if slot in supports:
+            raise EditorError('bond_option_invalid', f'第{slot+1}号位是助战，本来就不计入自身羁绊。请在{label}中只勾选自有从者。')
+        if not roster[slot]:
+            raise EditorError('bond_option_invalid', f'第{slot+1}号位是空位，无法排除尚未上阵的从者。请在{label}中只勾选已上阵的自有从者。')
+        slots.add(slot)
+    return slots
 
 
 def _first_equip(member, key):
@@ -308,6 +324,7 @@ class BondPlanner:
         supports = [i for i,m in enumerate(roster) if m and m.get('supportType') in ('friend','npc','fixed')]
         if len(supports) > 1:
             raise EditorError('bond_team_invalid', '编队只能包含一个助战槽位')
+        excluded_bond_slots = _excluded_bond_slots(options['excludeBondSlots'], roster, supports)
         if supports:
             reserved = supports[0]
         elif reserved is None:
@@ -351,7 +368,7 @@ class BondPlanner:
         elif options['currentCost'] is not None:
             raise EditorError('bond_option_invalid', '普通编队自动计算COST，不使用冠位实际COST覆盖')
 
-        own, fixed, original_equips, equip_slots = [], [], [], []
+        recipients, fixed, original_equips, equip_slots = [], [], [], []
         locked_equip_ids = set()
         baseline_coverage, locked_coverage = set(), set()
         current_cost = 0
@@ -397,10 +414,12 @@ class BondPlanner:
                     raise EditorError('bond_duplicate_servant', '已有编队包含重复自有从者，请先检查成员类型')
                 used_ids.add(identity(sid))
                 row = servant(sid,slot)
-                own.append(row)
                 current_cost += row['cost']
-                if row.get('bond', {}).get('tags_by_ascension') or row.get('bond', {}).get('tags_by_costume'):
-                    warnings.append('存在灵基/灵衣条件，沿用工程最高可能匹配加成；请核对实际形态。')
+                # An excluded wearer still occupies a slot, uses COST and supplies CE effects.
+                if slot not in excluded_bond_slots:
+                    recipients.append(row)
+                    if row.get('bond', {}).get('tags_by_ascension') or row.get('bond', {}).get('tags_by_costume'):
+                        warnings.append('存在灵基/灵衣条件，沿用工程最高可能匹配加成；请核对实际形态。')
             grand = bool(member.get('grandSvt'))
             board = member.get('classBoardData')
             np50 = isinstance(board, dict) and board.get('grandBondEquipSkillChange') is True
@@ -436,7 +455,7 @@ class BondPlanner:
                     if contributes: fixed.append(existing)
                 elif not grand:
                     equip_slots.append(slot)
-        if len(own) > 5:
+        if len(used_ids) > 5:
             raise EditorError('bond_team_invalid', '最多规划五名自有从者')
         fixed_families = [family for row in fixed if not row.get('_bond_support')
                           and (family := matcher.bond_equip_family(row))]
@@ -445,7 +464,7 @@ class BondPlanner:
         if options['currentCost'] is not None:
             current_cost = options['currentCost']
         baseline_cost = current_cost
-        before_rows = _bond_breakdown(own, original_equips, options['bondBase'], front_supports)
+        before_rows = _bond_breakdown(recipients, original_equips, options['bondBase'], front_supports)
         baseline_score = sum(row['total'] for row in before_rows)
         for slot, eid in grand_bond_assignments:
             inventory = self.owned_equips[eid]
@@ -499,8 +518,9 @@ class BondPlanner:
             removed = candidates_by_id.keys() & max_bond_ids
             if fill_slots and (filtered_count := len(removed - used_ids)):
                 warnings.append(f'按本地从者库记录跳过了{filtered_count}名已达羁绊上限的补位候选。需要使用这些从者时，可取消“排除已达羁绊上限的从者”后重试。')
-            if retained_count := len(max_bond_ids & used_ids):
-                warnings.append(f'当前编队中有{retained_count}名自有从者已达羁绊上限。已保留这些从者，预估总羁绊仍会统计其槽位。')
+            capped_slots = [f'{row["slot"]+1}号位' for row in recipients if identity(int(row['id'])) in max_bond_ids]
+            if capped_slots:
+                warnings.append(f'{"、".join(capped_slots)}的从者已达羁绊上限，本次仍计入预估羁绊。若要保留从者但不计算其收益，请在“本次不计羁绊的号位”中勾选对应号位后重新规划。')
             for sid in removed:
                 del candidates_by_id[sid]
         # A newly filled Mash uses one explicit, coherent first-part build, never
@@ -512,7 +532,7 @@ class BondPlanner:
         if prefer_full_equips:
             eligible = [row for row in candidates if identity(int(row['id'])) not in used_ids]
             selected, plan = matcher.optimize_formation(
-                own, fixed, equip_candidates, len(equip_slots), options['costLimit'] - current_cost,
+                recipients, fixed, equip_candidates, len(equip_slots), options['costLimit'] - current_cost,
                 options['bondBase'], options['preferredRarity'], [(slot, eligible, None) for slot in fill_slots],
                 front_supports=front_supports)
             chosen_by_slot = {row['slot']: row for row in selected}
@@ -532,7 +552,7 @@ class BondPlanner:
                             continue
                         key = (row['cost'], tuple(matcher._best_percent(e,row) for e in [*fixed,*equip_candidates]))
                         groups.setdefault(key,{**row,'slot':slot})
-                    ranked = matcher.rank_servants(list(groups.values()), own, fixed, equip_candidates,
+                    ranked = matcher.rank_servants(list(groups.values()), recipients, fixed, equip_candidates,
                                                    len(equip_slots)+1, budget, options['bondBase'],
                                                    front_supports=front_supports)
                     if ranked:
@@ -546,13 +566,13 @@ class BondPlanner:
                 form = chosen['_editorForm']
                 member.update({'limitCount':form['limitCount'], 'skillIds':list(form['skillIds']), 'tdId':form['tdId']})
             roster[slot] = member
-            own.append(chosen)
+            recipients.append(chosen)
             used_ids.add(identity(sid))
             current_cost += chosen['cost']
             equip_slots.append(slot)
             added += 1
         if not prefer_full_equips:
-            plan = matcher.optimize_equips(own, fixed, equip_candidates, len(equip_slots),
+            plan = matcher.optimize_equips(recipients, fixed, equip_candidates, len(equip_slots),
                                            options['costLimit']-current_cost, options['bondBase'],
                                            front_supports=front_supports)
         planned_equips = list(fixed)
@@ -562,7 +582,13 @@ class BondPlanner:
             planned_equips.append(_with_bond_source(row, slot, 'equip1', limit_break))
         current_cost += plan.cost
         coverage_delta = len(locked_coverage) + len(plan.equips) - len(baseline_coverage) if prefer_full_equips else 0
-        if (plan.score, coverage_delta) < (baseline_score, 0) and baseline_cost <= options['costLimit']:
+        if excluded_bond_slots and not recipients:
+            # An empty scoring set gives no reason to strip editable CEs or fill Grand slots.
+            if baseline_cost > options['costLimit']:
+                raise EditorError('bond_cost_exceeded', f'当前编队 COST 为{baseline_cost}，已超过上限{options["costLimit"]}，且没有可计算羁绊的从者。请调整“本次不计羁绊的号位”或提高“队伍COST上限”后重试。')
+            result, current_cost, after_rows = before, baseline_cost, before_rows
+            warnings.append('本次没有计入羁绊的自有从者，已保留原编队和礼装。可在“本次不计羁绊的号位”中取消部分勾选后重新规划。')
+        elif (plan.score, coverage_delta) < (baseline_score, 0) and baseline_cost <= options['costLimit']:
             result = before
             current_cost, added = baseline_cost, 0
             after_rows = before_rows
@@ -571,7 +597,7 @@ class BondPlanner:
             else:
                 warnings.append('未得到更高的估算收益，已保留原编队。')
         else:
-            after_rows = _bond_breakdown(own, planned_equips, options['bondBase'], front_supports)
+            after_rows = _bond_breakdown(recipients, planned_equips, options['bondBase'], front_supports)
             for slot,member in enumerate(roster):
                 if slot == reserved: continue
                 original = (before['team'].get('onFieldSvts' if slot < 3 else 'backupSvts') or [])[slot%3:slot%3+1]
@@ -600,5 +626,6 @@ class BondPlanner:
                 'candidateServants':len(candidates),'candidateEquips':len(equip_candidates),
                 'method':'总羁绊优先、同分铺满与有界束搜索' if prefer_full_equips else '星级优先与有界束搜索'},
                 'breakdown':{'bondBase':options['bondBase'], 'frontSupportPercent':matcher.FRONT_SUPPORT_PERCENT * front_supports,
+                             **({'excludeBondSlots':sorted(excluded_bond_slots)} if excluded_bond_slots else {}),
                              'before':before_rows, 'after':after_rows},
                 'changes':changes,'warnings':list(dict.fromkeys(warnings))}

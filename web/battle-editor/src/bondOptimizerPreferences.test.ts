@@ -59,7 +59,7 @@ test('all reusable options round-trip through a fresh load while other storage k
 });
 test('only known reusable fields are written and loading or changing an unsaved draft never writes',()=>{
  const selected=preferences({bondBase:2000,excludeServantIds:[100100]}),store=storage();
- assert.equal(saveBondOptimizerPreferences({...selected,query:'private search',result:{team:{name:'temporary'}},currentCost:99,costLimit:300,grand:true,data:{actions:[]},error:'transient'} as BondOptimizerPreferences,store),true);
+ assert.equal(saveBondOptimizerPreferences({...selected,excludeBondSlots:[0,4],query:'private search',result:{team:{name:'temporary'}},currentCost:99,costLimit:300,grand:true,data:{actions:[]},error:'transient'} as BondOptimizerPreferences,store),true);
  assert.deepEqual(JSON.parse(store.entries.get(BOND_OPTIMIZER_STORAGE_KEY)!),selected);
  const saved=store.entries.get(BOND_OPTIMIZER_STORAGE_KEY),draft=loadBondOptimizerPreferences(store);draft.bondBase=9999;draft.excludeServantIds.push(200100);assert.equal(store.entries.get(BOND_OPTIMIZER_STORAGE_KEY),saved);assert.deepEqual(loadBondOptimizerPreferences(store),selected);
 });
