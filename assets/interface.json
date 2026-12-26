@@ -122,6 +122,8 @@
     "tasks/从者技能强化.json",
     "tasks/从者追加技能强化.json",
     "tasks/整理礼物盒.json",
+    "tasks/素材兑换.json",
+    "options/素材兑换.json",
     "tasks/强化从者.json",
     "tasks/搓丸子.json",
     "options/搓丸子.json",

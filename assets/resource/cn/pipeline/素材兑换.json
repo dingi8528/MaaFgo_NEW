@@ -1,0 +1,12 @@
+{
+  "素材兑换-活动道具列表": {
+    "recognition": {"type": "TemplateMatch", "param": {
+      "roi": [766, 173, 320, 57], "template": "main_interlude/seraph_shop_list.png", "threshold": 0.89
+    }}
+  },
+  "素材兑换-兑换页签": {
+    "recognition": {"type": "OCR", "param": {
+      "roi": [580, 109, 684, 61], "expected": ["^活动道具兑换$"], "threshold": 0.90
+    }}
+  }
+}
