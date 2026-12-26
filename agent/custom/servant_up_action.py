@@ -438,7 +438,7 @@ class ExecuteServantUp(CustomAction):
         if page in ("stopped", "failed"):
             return page
         if page in ("empty", "selected", "list"):
-            return self._levelup_from_enhancement(servant, target_level, at_list=page == "list")
+            return self._levelup_from_enhancement(servant, target_level, entry_page=page)
         if page in ("home", "other") and not self._return_to_main():
             self._skip_handoff = True
             return "failed"
@@ -451,14 +451,16 @@ class ExecuteServantUp(CustomAction):
             ("搓丸子-点击从者再选择", "搓丸子-点击空从者卡", "搓丸子-复核再选择", "搓丸子-复核空卡"),
         )
 
-    def _levelup_from_enhancement(self, servant, target_level, *, at_list=False):
+    def _levelup_from_enhancement(self, servant, target_level, *, entry_page="empty"):
         mfaalog.info(f"[强化从者] 从当前从者强化界面查找{servant['name']}")
-        if not at_list and not self._enter_servant_select():
+        if entry_page != "list" and not self._enter_servant_select():
             return "stopped" if self._context.tasker.stopping else "failed"
         if not self._select_servant(servant, verify_selection=True):
-            if self._context.tasker.stopping:
-                return "stopped"
-            return "failed"
+            return "stopped" if self._context.tasker.stopping else "failed"
+        # 列表和空卡入口按头像选人，后续清空素材的节点会同时确认已选页面。
+        # 启动时卡槽里已有从者，才额外核对当前姓名是否与任务目标一致。
+        if entry_page == "selected" and not self._verify_servant_name(servant):
+            return "stopped" if self._context.tasker.stopping else "failed"
         return self._levelup_after_clearing_materials(target_level)
 
     def _levelup_after_clearing_materials(self, target_level):
@@ -468,8 +470,8 @@ class ExecuteServantUp(CustomAction):
         ):
             if self._context.tasker.stopping:
                 return "stopped"
-            mfaalog.error("[强化从者] 未能确认素材槽全部为空，已停止强化。"
-                         "请在游戏中点「清除」，确认素材槽全部为空后重试。")
+            mfaalog.error("[强化从者] 未能确认已选从者且素材槽全部为空，已停止强化。"
+                         "请回到「从者强化」，确认左侧是目标从者。若有预选素材，请点「清除」后重试。")
             return "failed"
         mfaalog.info("[强化从者] 已确认素材槽全部为空，继续强化")
         return self._levelup_loop(target_level)
@@ -525,6 +527,9 @@ class ExecuteServantUp(CustomAction):
                 mfaalog.error("[强化从者] 定位从者失败")
             return "failed"
 
+        # 小图标路径只负责按头像选人，主界面导航不经过清空素材的页面检查。
+        if getattr(self, "_exp_bonus", False) and self._wait_selected_page(servant) is None:
+            return "stopped" if self._context.tasker.stopping else "failed"
         return self._levelup_loop(target_level)
 
     def _return_to_main(self):
@@ -855,13 +860,24 @@ class ExecuteServantUp(CustomAction):
             terminal = "搓丸子-点击升级从者候选执行"
             target = {terminal: {"action": {"param": {"target": [x, y, 1, 1]}}}}
             selected = self._run_selection_step(node, terminal, (terminal,), target)
-        if selected and self._verify_servant_name(servant):
-            mfaalog.info(f"[强化从者] 已核对从者 {servant['name']}")
-            return True
+        if not selected and not self._context.tasker.stopping:
+            mfaalog.error(f"[强化从者] 已找到{servant['name']}的头像，但未能完成选人。"
+                         "请回到「从者强化」的「持有从者」列表后重试。")
+        return selected
+
+    def _wait_selected_page(self, servant):
+        deadline = time.monotonic() + ENTRY_TIMEOUT
+        while not self._context.tasker.stopping and time.monotonic() < deadline:
+            image = self._shot()
+            if image is not None:
+                page = self._context.run_recognition("搓丸子-从者强化已选页面", image)
+                if page and page.hit and not self._context.tasker.stopping:
+                    return image
+            time.sleep(ENTRY_POLL)
         if not self._context.tasker.stopping:
-            mfaalog.error(f"[强化从者] 未能确认当前选中的是{servant['name']}，已停止强化。"
-                         "请在游戏中选中目标，再将「从者选择方式」改为「当前界面已选从者」重试。")
-        return False
+            mfaalog.error(f"[强化从者] 选择{servant['name']}后未能确认进入强化页，已停止强化。"
+                         "请回到「从者强化」，确认左侧显示从者卡面后重试。")
+        return None
 
     def _verify_servant_name(self, servant):
         if servant.get("id") == str(OLGA_ID):
@@ -871,6 +887,7 @@ class ExecuteServantUp(CustomAction):
             expected = [_servant_name_pattern(name)
                         for name in (servant.get("name"), servant.get("name_jp")) if name]
         if not expected:
+            mfaalog.error("[强化从者] 缺少目标从者的姓名，无法核对。请在任务中重新选择从者后重试。")
             return False
 
         def name_matches(node, image, card_name=None):
@@ -881,29 +898,40 @@ class ExecuteServantUp(CustomAction):
             })
             return result is not None and result.hit
 
-        for _ in range(12):
-            if self._context.tasker.stopping:
-                return False
-            image = self._shot()
-            if image is not None:
-                page = self._context.run_recognition("搓丸子-从者强化已选页面", image)
-                if page and page.hit:
-                    break
-            time.sleep(0.5)
-        else:
+        image = self._wait_selected_page(servant)
+        if image is None:
             return False
         if name_matches("搓丸子-已选从者名称", image, servant.get("card_name")):
+            mfaalog.info(f"[强化从者] 已核对从者 {servant['name']}")
             return True
 
         # 卡面小字不可读时用现有资料页流程读大字，确认姓名后才关闭。
+        if self._context.tasker.stopping:
+            return False
         if not self._run_selection_step("搓丸子-打开当前从者资料", "搓丸子-从者资料就绪",
                                         ("搓丸子-长按当前从者资料",)):
+            if not self._context.tasker.stopping:
+                mfaalog.error(f"[强化从者] 未能确认资料页已打开，无法核对{servant['name']}的姓名。"
+                             "请回到「从者强化」，确认左侧显示从者卡面后重试。")
             return False
         image = self._shot()
         if image is None or not name_matches("搓丸子-资料从者名称", image):
+            if not self._context.tasker.stopping:
+                mfaalog.error(f"[强化从者] 未能从资料页确认选中的是{servant['name']}，已停止强化。"
+                             "请在「从者强化」中核对并选中目标，再将「从者选择方式」改为「当前界面已选从者」重试。")
             return False
-        return self._run_selection_step("搓丸子-关闭当前从者资料", "搓丸子-从者资料已关闭",
-                                        ("搓丸子-执行关闭从者资料",))
+        if self._context.tasker.stopping:
+            return False
+        mfaalog.info(f"[强化从者] 已核对从者 {servant['name']}")
+        if self._run_selection_step("搓丸子-关闭当前从者资料", "搓丸子-从者资料已关闭",
+                                    ("搓丸子-执行关闭从者资料", "搓丸子-复核资料关闭按钮")):
+            return True
+        # 关闭流程已有一次安全补点，交接时不要再发送第三次点击。
+        self._skip_handoff = True
+        if not self._context.tasker.stopping:
+            mfaalog.error(f"[强化从者] 已确认是{servant['name']}，但关闭资料时未能确认返回「从者强化」，已停止强化。"
+                         "若仍在资料页，请点左上角「关闭」，回到「从者强化」后重试。")
+        return False
 
     def _find_servant(self, servant, *, verify_selection=False):
         """头像多阶段匹配 + 滚动查找，找到点击进入"""

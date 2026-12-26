@@ -184,7 +184,7 @@ class ServantUpNavigationTests(unittest.TestCase):
                 self.assertEqual(a._levelup_specified_servant(self.servant, 90), "target_reached")
                 self.assertEqual(a._tap.call_count, int("materials" in pages))
                 a._return_to_main.assert_not_called()
-                a._levelup_from_enhancement.assert_called_once_with(self.servant, 90, at_list=pages[-1] == "list")
+                a._levelup_from_enhancement.assert_called_once_with(self.servant, 90, entry_page=pages[-1])
 
     @patch("servant_up_action.time.sleep")
     @patch("servant_up_action.time.monotonic", side_effect=[0, 0, 10, 15])
@@ -333,7 +333,61 @@ class ServantUpNavigationTests(unittest.TestCase):
         self.assertEqual(self.action._run_selection_step.call_args_list, [
             call("搓丸子-关闭从者选择", "搓丸子-关闭从者选择执行", ("搓丸子-关闭从者选择执行",)),
         ])
-        self.action._verify_servant_name.assert_called_once_with(self.servant)
+        self.action._verify_servant_name.assert_not_called()
+
+    def test_only_preselected_entry_checks_name_before_clearing_and_feeding(self):
+        a = self.action
+        for page in ("list", "empty", "selected"):
+            for verified in (False, True):
+                with self.subTest(page=page, verified=verified):
+                    a._entry_page = Mock(return_value=page)
+                    a._enter_servant_select = Mock(return_value=True)
+                    a._select_servant = Mock(return_value=True)
+                    a._verify_servant_name = Mock(return_value=verified)
+                    a._levelup_after_clearing_materials = Mock(return_value="target_reached")
+                    allowed = page != "selected" or verified
+                    self.assertEqual(a._levelup_specified_servant(self.servant, 80),
+                                     "target_reached" if allowed else "failed")
+                    self.assertEqual(a._enter_servant_select.call_count, int(page != "list"))
+                    a._select_servant.assert_called_once_with(self.servant, verify_selection=True)
+                    self.assertEqual(a._verify_servant_name.call_count, int(page == "selected"))
+                    self.assertEqual(a._levelup_after_clearing_materials.call_count, int(allowed))
+
+    @patch("servant_up_action.mfaalog.error")
+    def test_profile_failure_reports_the_failed_stage_and_never_feeds(self, error):
+        a = self.action
+        for opened, matched, reason in (
+            (False, False, "未能确认资料页已打开"),
+            (True, False, "未能从资料页确认"),
+            (True, True, "未能确认返回「从者强化」"),
+        ):
+            with self.subTest(reason=reason):
+                error.reset_mock()
+                a._skip_handoff = False
+                a._entry_page = Mock(return_value="selected")
+                a._enter_servant_select = a._select_servant = Mock(return_value=True)
+                a._context.run_recognition.side_effect = [NS(hit=True), NS(hit=False), NS(hit=matched)]
+                a._run_selection_step = Mock(side_effect=[opened, False])
+                self.assertEqual(a._levelup_specified_servant(self.servant, 80), "failed")
+                error.assert_called_once()
+                self.assertIn(reason, error.call_args.args[0])
+                self.assertIn(self.servant["name"], error.call_args.args[0])
+                self.assertEqual(a._skip_handoff, matched)
+                self.assertEqual(a._run_selection_step.call_count, 2 if matched else 1)
+                a._levelup_loop.assert_not_called()
+
+    @patch("servant_up_action.time.sleep")
+    @patch("servant_up_action.time.monotonic")
+    def test_wait_selected_page_handles_fade_timeout_and_stop(self, clock, sleep):
+        a = self.action
+        for frames, stop, ready in (([True], False, True), ([False, False, True], False, True),
+                                    ([False, False], False, False), ([], True, False)):
+            with self.subTest(frames=frames, stop=stop):
+                clock.side_effect = [0, *range(len(frames)), 16]
+                a._context.tasker.stopping = stop
+                a._context.run_recognition = Mock(side_effect=[NS(hit=hit) for hit in frames])
+                self.assertEqual(a._wait_selected_page(self.servant) is not None, ready)
+                self.assertEqual(a._context.run_recognition.call_count, len(frames))
 
     def test_current_servant_requires_selected_page_and_cleared_materials(self):
         for selected, cleared, result in ((False, False, "failed"), (True, False, "failed"),

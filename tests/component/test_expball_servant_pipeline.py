@@ -207,11 +207,29 @@ class ExpballServantPipelineTests(unittest.TestCase):
 
     def scenario(self, *, clear=False, scene="selected", name="大卫", missing_tabs=(),
                  empty=False, empty_slots=None, cost="0", popup_after=None, retries=2,
-                 clear_works=True, has_reselect=True):
+                 clear_works=True, has_reselect=True, after_close=None):
         nodes = deepcopy(self.production)
         state = {"scene": scene, "popup": 0, "empty": empty, "cost": cost, "auto_on": True}
         slots = list(empty_slots) if empty_slots is not None else [empty] * 20
         seen, actions, boxes = [], [], []
+        close = P + "执行关闭从者资料"
+        close_frames = iter(())
+        outcomes = iter(after_close or [])
+
+        class ProfileController(MemoryController):
+            def click(self, x, y):
+                nonlocal close_frames
+                self.inputs.append((x, y))
+                seen.append(close)
+                actions.append((close, "Click"))
+                close_frames = iter(next(outcomes, ["selected"]))
+                if popup_after == close:
+                    state["popup"] = retries
+                return True
+
+            def screencap(self):
+                state["scene"] = next(close_frames, state["scene"])
+                return super().screencap()
         nodes[P + "资料从者名称"]["recognition"]["param"]["expected"] = ["^大卫$", "^ダビデ$"]
         if not clear:
             # Match the business boundary: inspect exact identity in the open
@@ -239,7 +257,7 @@ class ExpballServantPipelineTests(unittest.TestCase):
                 if template == "强化从者/强化完成界面.png":
                     return (399, 672, 98, 31) if state["scene"] == "selected" else None
                 if template == "友情召唤/详情关闭按钮.png":
-                    return (8, 11, 69, 59) if state["scene"] == "profile" else None
+                    return (8, 10, 69, 59) if state["scene"] in ("profile", "button_only") else None
                 if template == ["友情召唤/详情已锁定.png", "友情召唤/详情未锁定.png"]:
                     return (13, 151, 40, 37) if state["scene"] == "profile" else None
                 if template == "强化从者/槽位标志.png":
@@ -274,8 +292,6 @@ class ExpballServantPipelineTests(unittest.TestCase):
                     state["popup"] -= 1
                 elif argv.node_name == P + "长按当前从者资料":
                     state["scene"] = "profile"
-                elif argv.node_name == P + "执行关闭从者资料":
-                    state["scene"] = "selected"
                 elif argv.node_name == P + "执行清除测试从者素材" and clear_works:
                     slots[:] = [True] * 20
                     state["empty"], state["cost"] = True, "0"
@@ -300,7 +316,7 @@ class ExpballServantPipelineTests(unittest.TestCase):
             if "recognition" in data:
                 data["recognition"] = convert(data["recognition"], node)
             action = data.get("action", {"type": "DoNothing"})
-            if action.get("type") != "StopTask":
+            if action.get("type") != "StopTask" and node != close:
                 data["action"] = {"type": "Custom", "param": {"custom_action": "servant_action",
                                   "custom_action_param": {"type": action.get("type", "DoNothing")}}}
         with tempfile.TemporaryDirectory() as directory:
@@ -312,7 +328,7 @@ class ExpballServantPipelineTests(unittest.TestCase):
             self.assertTrue(resource.post_bundle(root).wait().succeeded)
             resource.register_custom_recognition("servant_screen", Screen())
             resource.register_custom_action("servant_action", Action())
-            controller = MemoryController()
+            controller = ProfileController()
             self.assertTrue(controller.post_connection().wait().succeeded)
             tasker = Tasker()
             self.assertTrue(tasker.bind(resource, controller))
@@ -321,7 +337,7 @@ class ExpballServantPipelineTests(unittest.TestCase):
                 succeeded = result.succeeded
             finally:
                 tasker.post_stop().wait()
-            self.assertEqual(controller.inputs, [])
+            self.assertEqual(controller.inputs, [(42, 39)] * actions.count((close, "Click")))
         return succeeded, state, seen, actions, boxes
 
     def test_profile_round_trip_requires_exact_large_name_and_returns_to_selected_page(self):
@@ -331,7 +347,22 @@ class ExpballServantPipelineTests(unittest.TestCase):
             self.assertEqual(state["scene"], "selected")
             self.assertIn(P + "从者资料已关闭", seen)
             self.assertEqual(actions, [(P + "长按当前从者资料", "LongPress"), (P + "执行关闭从者资料", "Click")])
-            self.assertEqual(boxes[-1], (P + "执行关闭从者资料", [8, 11, 69, 59]))
+
+    def test_profile_close_retries_only_once_on_reconfirmed_profile(self):
+        for frames, clicks, returned in (
+            ([["black", "black", "selected"]], 1, True),
+            ([["profile", "selected"]], 1, True),
+            ([["profile"], ["selected"]], 2, True),
+            ([["profile"], ["profile"]], 2, False),
+            ([["button_only"]], 1, False),
+            ([["black"]], 1, False),
+        ):
+            with self.subTest(frames=frames):
+                ok, _, seen, actions, _ = self.scenario(after_close=frames)
+                self.assertEqual(ok, returned)
+                self.assertEqual(P + "从者资料已关闭" in seen, returned)
+                self.assertEqual(actions.count((P + "执行关闭从者资料", "Click")), clicks)
+                self.assertEqual(actions.count((P + "长按当前从者资料", "LongPress")), 1)
 
     def test_current_servant_remove_label_accepts_only_complete_observed_words(self):
         patterns = self.production[P + "候选已是当前从者"]["recognition"]["param"]["expected"]
