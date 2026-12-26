@@ -155,11 +155,34 @@ def adapt_screencap_focus(value):
             adapt_screencap_focus(child)
 
 
+# 本地调试样本与正式模板可能同名，仅在已知目录排除。打包也支持没有 .git 的源码目录。
+LOCAL_RESOURCE_FILES = {
+    "base/image": {"100130@0.png", "f_1001300.png", "f_94003400.png"},
+    "cn/image": {"test.png", "test2.png", "test3.png", "test4.png", "test5.png", "术.png"},
+    "base/pipeline": {"测试点击.json", "自动助战测试导航.json", "自动编队测试导航.json"},
+}
+
+
+def copy_resources(source: Path, target: Path):
+    ignore_metadata = shutil.ignore_patterns("__pycache__", "*.pyc", ".git", ".gitignore", "*.mpe.json")
+
+    def ignore(folder, names):
+        relative = Path(folder).relative_to(source)
+        skipped = LOCAL_RESOURCE_FILES.get(relative.as_posix(), set()).intersection(names)
+        skipped.update(ignore_metadata(folder, names))
+        # 图片来源记录只供开发核对。保留无扩展名的 ServantStatus/manifest 等运行时索引。
+        if "image" in relative.parts:
+            skipped.update(name for name in names if name.endswith(".manifest"))
+        return skipped
+
+    shutil.copytree(source, target, ignore=ignore)
+
+
 def copy_agent(source: Path, target: Path):
     def ignore(folder, names):
         patterns = ["__pycache__", "*.pyc"]
         if Path(folder) == source:
-            patterns += ["battle_editor"]
+            patterns += ["battle_editor", "maafgo_mcp.py"]
         if Path(folder) == source / "custom":
             patterns += ["bbc*.py", "chaldea_import_action.py", "battle_editor_action.py"]
         if Path(folder) == source / "chaldea":
@@ -498,8 +521,8 @@ def prepare_locked(root: Path, output: Path, *, abi: str) -> dict:
     if output.exists():
         shutil.rmtree(output)
     output.mkdir(parents=True)
-    for folder in ("resource", "i18n"):
-        shutil.copytree(assets / folder, output / folder, ignore=shutil.ignore_patterns("__pycache__", "*.pyc", ".git"))
+    copy_resources(assets / "resource", output / "resource")
+    shutil.copytree(assets / "i18n", output / "i18n", ignore=shutil.ignore_patterns("__pycache__", "*.pyc", ".git"))
     copy_agent(root / "agent", output / "agent")
     if (output / "agent/custom/support_action.py").is_file():
         prepare_support_ce(root, output, interface)

@@ -6,10 +6,23 @@ import subprocess
 import sys
 
 
+# Balance by observed runtime, keeping each module and its fixtures together.
+# The last pattern includes new prefixes outside the first two groups.
+COMPONENT_SHARDS = {
+    1: "test_[0-9a-e]*.py",
+    2: "test_[f-l]*.py",
+    3: "test_[!0-9a-l]*.py",
+}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--suite", choices=("all", "static", "unit", "component"), default="all")
+    parser.add_argument("--component-shard", type=int, choices=COMPONENT_SHARDS,
+                        help="Run one CI shard of --suite component (default: all modules)")
     args = parser.parse_args()
+    if args.component_shard is not None and args.suite != "component":
+        parser.error("只有组件测试支持分组。请指定 --suite component，或移除 --component-shard 运行完整套件。")
     root = Path(__file__).resolve().parents[1]
     env = dict(os.environ, PYTHONUTF8="1")
     # Check inline OCR cache keys before loading MaaFramework or running slower suites.
@@ -30,7 +43,8 @@ def main():
             ["test_special_skill_option_pipeline"],
         ]
     if args.suite in ("all", "component"):
-        suites.append(["discover", "-s", "tests/component", "-p", "test_*.py"])
+        pattern = COMPONENT_SHARDS.get(args.component_shard, "test_*.py")
+        suites.append(["discover", "-s", "tests/component", "-p", pattern])
     for suite in suites:
         result = subprocess.run(
             [sys.executable, "-X", "utf8", "-m", "unittest", *suite], cwd=root, env=env,

@@ -1,0 +1,123 @@
+{
+  "素材兑换": {
+    "action": {
+      "type": "Custom",
+      "param": {"custom_action": "MaterialExchange"}
+    },
+    "attach": {"max_scrolls": 200},
+    "on_error": []
+  },
+  "素材兑换-活动道具列表": {
+    "recognition": {"type": "TemplateMatch", "param": {
+      "roi": [766, 173, 320, 57], "template": "素材兑换/活动道具兑换一览.png", "threshold": 0.89
+    }}
+  },
+  "素材兑换-兑换页签": {
+    "recognition": {"type": "TemplateMatch", "param": {
+      "roi": [580, 109, 684, 61], "template": "素材兑换/活动道具兑换.png", "threshold": 0.91
+    }}
+  },
+  "素材兑换-切换到兑换列表": {
+    "doc": "活动报酬可能记住上次打开的奖池。参考「无限池-切换袜子兑换」，同时确认左上角关闭按钮和亮底，点击一次后只等待兑换列表。",
+    "recognition": {"type": "And", "param": {
+      "all_of": ["素材兑换-兑换页签", "无限池-奖池关闭按钮", "无限池-抽取结果返回按钮可用"], "box_index": 0
+    }},
+    "action": {"type": "Click"},
+    "timeout": 4000,
+    "post_delay": 250,
+    "on_error": []
+  },
+  "素材兑换-道具信息": {
+    "doc": "复用「进本-点击关卡」的 i 图标。仅取图标中心 y ≤ 475 的行，以免 MENU 遮住价格导致同一项被重复打开。下方的行由「素材兑换-列表下滑」后补扫。",
+    "recognition": {"type": "TemplateMatch", "param": {
+      "roi": [1179, 220, 61, 275], "template": "副本打开标记-感叹号.png",
+      "green_mask": true, "threshold": 0.86, "order_by": "Vertical"
+    }}
+  },
+  "素材兑换-不限次数": {
+    "doc": "实机滚动后，横线的上下边缘随行位置改变。同屏第二行可能只匹配偏移版，漏掉后「素材兑换-剩余次数」会读成 0000。仅在剩余栏内匹配两种图形。",
+    "recognition": {"type": "TemplateMatch", "param": {
+      "roi": [963, 368, 70, 32], "template": ["素材兑换/不限次数.png", "素材兑换/不限次数-偏移.png"], "threshold": 0.88
+    }}
+  },
+  "素材兑换-剩余次数": {
+    "recognition": {"type": "OCR", "param": {
+      "roi": [939, 368, 90, 32], "only_rec": true, "threshold": 0.90,
+      "expected": ["^[0-9０-９]+ *[回次]$"]
+    }}
+  },
+  "素材兑换-回到顶部": {
+    "doc": "用白色滚轮的实际中心覆盖起点。拖至轨道上方后复核到顶，避免从中间启动漏掉前面的道具。",
+    "action": {"type": "Swipe", "param": {
+      "begin": [1261, 574, 1, 1], "end": [1261, 210, 1, 1], "duration": 650, "end_hold": 150
+    }},
+    "post_delay": 450,
+    "on_error": []
+  },
+  "素材兑换-列表下滑": {
+    "doc": "参考「深海电脑乐土-商店下滑」。相邻道具间距约 187 像素，留出重叠区域，避免漏掉下方被 MENU 挡住的行。",
+    "action": {"type": "Swipe", "param": {
+      "begin": [992, 581, 1, 1], "end": [992, 403, 1, 1], "duration": 650, "end_hold": 150
+    }},
+    "post_delay": 450,
+    "on_error": []
+  },
+  "素材兑换-打开道具": {
+    "action": {"type": "Click", "param": {"target": [868, 314, 1, 1]}},
+    "pre_delay": 0,
+    "post_delay": 200,
+    "on_error": []
+  },
+  "素材兑换-直接交换": {
+    "recognition": {"type": "TemplateMatch", "param": {
+      "roi": [728, 450, 170, 75], "template": "trees/1个直接交换.png", "threshold": 0.88
+    }},
+    "action": {"type": "Click", "param": {"target": [811, 488, 1, 1]}},
+    "pre_delay": 0,
+    "timeout": 3000,
+    "post_delay": 200,
+    "on_error": []
+  },
+  "素材兑换-数量交换": {
+    "recognition": {"type": "TemplateMatch", "param": {
+      "roi": [728, 560, 170, 75], "template": "trees/1个直接交换.png", "threshold": 0.88
+    }},
+    "action": {"type": "Click", "param": {"target": [811, 597, 1, 1]}},
+    "pre_delay": 0,
+    "timeout": 3000,
+    "post_delay": 200,
+    "on_error": []
+  },
+  "素材兑换-拉到最大": {
+    "doc": "在「素材兑换-数量交换」的滑条中部向右拖动一秒。实际可兑换量受持有材料限制，只看最右端的菱形和交换按钮亮度，无需比对兑换数量或再次识别加号。",
+    "action": {"type": "Swipe", "param": {
+      "begin": [640, 328, 1, 1], "end": [1275, 328, 1, 1], "duration": 1000
+    }},
+    "post_delay": 150,
+    "on_error": []
+  },
+  "素材兑换-已选最大": {
+    "recognition": {"type": "TemplateMatch", "param": {
+      "roi": [829, 291, 55, 68], "template": "trees/确认完成种树点击.png", "threshold": 0.89
+    }}
+  },
+  "素材兑换-取消直接交换": {
+    "action": {"type": "Click", "param": {"target": [468, 488, 1, 1]}},
+    "post_delay": 250,
+    "on_error": []
+  },
+  "素材兑换-取消数量交换": {
+    "action": {"type": "Click", "param": {"target": [468, 597, 1, 1]}},
+    "post_delay": 250,
+    "on_error": []
+  },
+  "素材兑换-关闭结果": {
+    "recognition": {"type": "TemplateMatch", "param": {
+      "roi": [542, 520, 196, 84], "template": "trees/交换完成关闭.png", "threshold": 0.88
+    }},
+    "action": {"type": "Click", "param": {"target": [640, 560, 1, 1]}},
+    "timeout": 4000,
+    "post_delay": 300,
+    "on_error": []
+  }
+}

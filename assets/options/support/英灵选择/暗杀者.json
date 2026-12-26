@@ -6,6 +6,22 @@
             "default": "600100",
             "cases": [
                 {
+                    "name": "605300",
+                    "label": "474. 哈桑·萨巴赫",
+                    "pipeline_override": {
+                        "助战action": {
+                            "attach": {
+                                "servant": "605300"
+                            }
+                        }
+                    },
+                    "icon": "resource/base/image/servant_face/f_6053000.png",
+                    "option": [
+                        "助战信息-605300",
+                        "宝具等级"
+                    ]
+                },
+                {
                     "name": "605200",
                     "label": "463. 蛇女房",
                     "pipeline_override": {
@@ -754,22 +770,6 @@
                     "icon": "resource/base/image/servant_face/f_6001000.png",
                     "option": [
                         "助战信息-600100",
-                        "宝具等级"
-                    ]
-                },
-                {
-                    "name": "1002100",
-                    "label": "ID 1002100. 哈桑·萨巴赫",
-                    "pipeline_override": {
-                        "助战action": {
-                            "attach": {
-                                "servant": "1002100"
-                            }
-                        }
-                    },
-                    "icon": "resource/base/image/servant_face/f_10021000.png",
-                    "option": [
-                        "助战信息-1002100",
                         "宝具等级"
                     ]
                 }
@@ -1762,14 +1762,14 @@
                 }
             }
         },
-        "助战信息-1002100": {
+        "助战信息-605300": {
             "type": "input",
             "label": "英灵等级",
-            "description": "已选助战：哈桑·萨巴赫\n\n<img src=\"resource/base/image/servant_face/f_10021000.png\" width=\"79\" height=\"79\" alt=\"哈桑·萨巴赫头像\" />",
-            "icon": "resource/base/image/servant_face/f_10021000.png",
+            "description": "已选助战：哈桑·萨巴赫\n\n<img src=\"resource/base/image/servant_face/f_6053000.png\" width=\"79\" height=\"79\" alt=\"哈桑·萨巴赫头像\" />",
+            "icon": "resource/base/image/servant_face/f_6053000.png",
             "inputs": [
                 {
-                    "name": "support_level_1002100",
+                    "name": "support_level_605300",
                     "label": "英灵等级",
                     "default": "90",
                     "pipeline_type": "int"
@@ -1778,7 +1778,7 @@
             "pipeline_override": {
                 "助战action": {
                     "attach": {
-                        "level": "{support_level_1002100}"
+                        "level": "{support_level_605300}"
                     }
                 }
             }

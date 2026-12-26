@@ -27,6 +27,7 @@ if not IS_ANDROID:
     import bbc_to_chaldea_action
     import battle_editor_action
 import box_action
+import material_exchange_action
 import expball_action
 import ticket_summon_action
 import formation_action
@@ -73,6 +74,10 @@ def main():
 
     socket_id = sys.argv[-1]
     mfaalog.debug(f"[Agent] Starting Agent Server with socket_id: {socket_id}")
+
+    if os.name == "nt" and not IS_ANDROID:
+        from battle_editor.inventory_storage import repair_legacy_inventory
+        repair_legacy_inventory(project_root_dir)
 
     AgentServer.start_up(socket_id)
     AgentServer.join()

@@ -54,6 +54,9 @@ _PICK_DELAY_S = 0.3
 # 主战斗界面首次出现后，等待技能 CD 数字渲染完成再重新截图感知。
 _MAIN_BATTLE_SETTLE_S = 1.0
 _COMMAND_CARD_SETTLE_S = 1.5
+# 从首次确认选卡页起计，包含正常展开耗时。只有方案点名的宝具仍未出现时才补查。
+_PLANNED_NP_TIMEOUT_S = platform_timeout(5.0, 10.0)
+_PLANNED_NP_POLL_S = 0.2
 _NP_GLARE_MAX_FRAMES = 3
 _FRONTLINE_RECOVERY_LIMIT = 2  # 每场每个槽位最多补查两次
 _STARTUP_FRONTLINE_ATTEMPTS = 3
@@ -263,6 +266,18 @@ class AutoBattleRuntime:
         turn = self._extra.current
         return not turn.np_order and not any(card.kind is PrimitiveKind.SELECT_NP for card in turn.card_sequence)
 
+    def _planned_np_slots(self) -> set[int]:
+        # 开局预览还未施放充能技能。阶段策略会在观察后才确定计划行。
+        if not isinstance(self.decider, RuleDecider) or getattr(self, "_opening_hand_pending", False):
+            return set()
+        turn = self._active_turn()
+        if turn is None:
+            return set()
+        if turn.card_sequence:
+            return {card.servant_slot for card in turn.card_sequence[:3]
+                    if card.kind is PrimitiveKind.SELECT_NP and not card.any_servant}
+        return set(turn.np_order)
+
     def _decide(self, state):
         if self._extra and self._extra.current is not None:
             return self.decider.decide_turn(state, self._turn_index, self._extra.current)
@@ -289,8 +304,11 @@ class AutoBattleRuntime:
         """只把本场已核验的一借一自有映射到当前前排，不从方案猜助战位置。"""
         initial = getattr(self, "initial_formation", None)
         front = self.roster_servant_ids[:3]
-        if (initial is None or not self._verified_frontline or not all(front)
-                or len(set(front)) != 2 or front != self._semantic_roster()[:3]):
+        if initial is None or not all(front) or len(set(front)) != 2:
+            return None
+        # 连续出击没有新的编队确认页，只在固定回合沿用本场已确认的助战和未变的前排。
+        if (not (self._verified_frontline or self._tracks_planned_frontline())
+                or front != self._semantic_roster()[:3]):
             return None
         # 换入的候补可能只有方案身份，没有现场核验记录。
         supports = []
@@ -365,15 +383,14 @@ class AutoBattleRuntime:
         while turns < self.profile.max_turns:
             self._turn_index = plan_turn
             state = self._observe(settle_main=True)
+            if self.ctx.tasker.stopping:
+                return BattleResult.fail("stopped", turns)
             if self._startup_frontline_failure:
                 return BattleResult.fail(self._startup_frontline_failure, turns)
             # 重开后只接受新识别的选卡页，不能落入主界面分支重复执行本回合技能。
-            if reselecting:
-                if self.ctx.tasker.stopping:
-                    return BattleResult.fail("stopped", turns)
-                if state.scene is not Scene.COMMAND_SELECTION:
-                    mfaalog.error(f"[AutoBattle] 重选前场景已变为 {state.scene.name}，停止出卡")
-                    return BattleResult.fail("card_selection_not_submitted", turns)
+            if reselecting and state.scene is not Scene.COMMAND_SELECTION:
+                mfaalog.error(f"[AutoBattle] 重选前场景已变为 {state.scene.name}，停止出卡")
+                return BattleResult.fail("card_selection_not_submitted", turns)
             plan_turn = self._plan_turn_after_observation(plan_turn, state)
             self._turn_index = plan_turn
             scene = state.scene
@@ -942,9 +959,13 @@ class AutoBattleRuntime:
                                                          use_default_wait=confirmed_at is None, reference=reference)
         if result is None:
             result = perception.build(self.ctx, img, **perception_args)
-        for frame_index in range(1, _NP_GLARE_MAX_FRAMES):
+        planned = self._planned_np_slots() if scene is Scene.COMMAND_SELECTION else set()
+        np_deadline = (confirmed_at if confirmed_at is not None else captured_at) + _PLANNED_NP_TIMEOUT_S
+        for frame_index in range(1, _NP_GLARE_MAX_FRAMES + 1):
+            if planned:
+                img, result = self._wait_planned_np(img, result, perception_args, planned, np_deadline)
             uncertain = _np_glare_slots(result)
-            if result.scene is not Scene.COMMAND_SELECTION or not uncertain:
+            if result.scene is not Scene.COMMAND_SELECTION or not uncertain or frame_index == _NP_GLARE_MAX_FRAMES:
                 break
             if self.ctx.tasker.stopping:
                 raise RuntimeError("np_glare_retry_stopped")
@@ -1002,6 +1023,31 @@ class AutoBattleRuntime:
         )
         mfaalog.diagnostic(f"[AutoBattle] _observe() -> perception built, scene={result.scene.name}")
         return result
+
+    def _wait_planned_np(self, image, state, perception_args, planned, deadline):
+        """两次面卡识别一致也可能早于宝具展开。只等待缺席的指定槽位，不推断宝具可用。"""
+        retries = 0
+        while state.scene in (Scene.COMMAND_SELECTION, Scene.UNKNOWN) and not _np_glare_slots(state):
+            # 已识别的封印也是明确结果，直接交给原有补牌规则。
+            missing = planned.difference(card.servant_slot for card in state.np_cards)
+            if not missing:
+                if retries:
+                    mfaalog.diagnostic(f"[英灵选卡] 补查{retries}次后已看到方案宝具槽 {sorted(planned)}")
+                break
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                mfaalog.diagnostic(f"[英灵选卡] 展开超时，仍未看到方案宝具槽 {sorted(missing)}，按最新画面决策")
+                break
+            if self.ctx.tasker.stopping:
+                break
+            time.sleep(min(_PLANNED_NP_POLL_S, remaining))
+            if self.ctx.tasker.stopping:
+                break
+            image = self.controller.post_screencap().wait().get()
+            retries += 1
+            # 不跨帧拼接宝具、封印或面卡归属，避免沿用已过期的可用状态。
+            state = perception.build(self.ctx, image, **perception_args)
+        return image, state
 
     def _probe_command_cards(self, image, deadline, perception_args, reference, region):
         # 只跨帧保留待确认的槽位和用于比较的签名。封印、归属与可用性均来自最新完整帧。
@@ -2116,8 +2162,7 @@ class AutoBattleRuntime:
             return False
         finally:
             self._skill_frontline_observation = (None, None)
-        if early_target and entry in (None, self._SKILL_NO_OVERLAY_BRANCH):
-            mfaalog.warning("[自动战斗] 未确认方案指定的技能目标，停止后续技能。")
+        if self.ctx.tasker.stopping:
             return False
         if fast and entry is None:
             mfaalog.warning("[自动战斗] 加速后补查技能弹窗失败，停止后续技能。")
@@ -2131,7 +2176,15 @@ class AutoBattleRuntime:
                 )
                 return False
             return True
-        elif entry == self._SKILL_NO_OVERLAY_BRANCH:
+        # 选人必须走到末步。异常处理节点即使返回成功，也不能证明已选择目标。
+        if early_target and entry != self._SKILL_FINAL_ACCELERATION:
+            caster = f"第{skill.servant_slot}位从者" if isinstance(skill, ServantSkillAction) else "御主"
+            mfaalog.warning(
+                f"[自动战斗] 点击{caster}的第{skill.skill_index}个技能后，未能确认已选中第{target}位从者，"
+                "已停止后续技能。请检查游戏中的选人框和技能冷却状态，手动确认本场剩余操作。"
+            )
+            return False
+        if entry == self._SKILL_NO_OVERLAY_BRANCH:
             mfaalog.info("[AutoBattle] skill cast directly (no overlay); waiting main battle")
         elif entry is not None:
             mfaalog.info(f"[AutoBattle] special skill branch '{entry}' executed")
@@ -2152,8 +2205,8 @@ class AutoBattleRuntime:
     def _run_special_skill_pipeline(self, pipeline_override=None, *, skill=None):
         """运行特殊技能子流水线，返回命中分支节点名（entry）；异常/未命中返回 None。
 
-        next 末尾的 DirectHit 兜底节点保证「直接释放」也在一轮识别内正常结束，
-        只有识别轮全部失败（如截图异常）才会 failed。子流水线内所有分支都只
+        一般技能由 next 末尾的 DirectHit 兜底。明确需要选人时禁用兜底，
+        识别超时直接返回失败，避免进入全局回主界面流程。子流水线内所有分支都只
         处理覆盖层本身（关弹窗/选目标/选选项），不等待回主界面——那由外层
         _wait_until 负责。
         """

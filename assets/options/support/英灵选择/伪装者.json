@@ -6,6 +6,38 @@
             "default": "2800400",
             "cases": [
                 {
+                    "name": "2801400",
+                    "label": "484. 卑弥呼＆壹与",
+                    "pipeline_override": {
+                        "助战action": {
+                            "attach": {
+                                "servant": "2801400"
+                            }
+                        }
+                    },
+                    "icon": "resource/base/image/servant_face/f_28014000.png",
+                    "option": [
+                        "助战信息-2801400",
+                        "宝具等级"
+                    ]
+                },
+                {
+                    "name": "2801300",
+                    "label": "481. 哈贝特洛特",
+                    "pipeline_override": {
+                        "助战action": {
+                            "attach": {
+                                "servant": "2801300"
+                            }
+                        }
+                    },
+                    "icon": "resource/base/image/servant_face/f_28013000.png",
+                    "option": [
+                        "助战信息-2801300",
+                        "宝具等级"
+                    ]
+                },
+                {
                     "name": "2801200",
                     "label": "459. 所罗门",
                     "pipeline_override": {
@@ -447,6 +479,48 @@
                 "助战action": {
                     "attach": {
                         "level": "{support_level_2800300}"
+                    }
+                }
+            }
+        },
+        "助战信息-2801300": {
+            "type": "input",
+            "label": "英灵等级",
+            "description": "已选助战：哈贝特洛特\n\n<img src=\"resource/base/image/servant_face/f_28013000.png\" width=\"79\" height=\"79\" alt=\"哈贝特洛特头像\" />",
+            "icon": "resource/base/image/servant_face/f_28013000.png",
+            "inputs": [
+                {
+                    "name": "support_level_2801300",
+                    "label": "英灵等级",
+                    "default": "90",
+                    "pipeline_type": "int"
+                }
+            ],
+            "pipeline_override": {
+                "助战action": {
+                    "attach": {
+                        "level": "{support_level_2801300}"
+                    }
+                }
+            }
+        },
+        "助战信息-2801400": {
+            "type": "input",
+            "label": "英灵等级",
+            "description": "已选助战：卑弥呼＆壹与\n\n<img src=\"resource/base/image/servant_face/f_28014000.png\" width=\"79\" height=\"79\" alt=\"卑弥呼＆壹与头像\" />",
+            "icon": "resource/base/image/servant_face/f_28014000.png",
+            "inputs": [
+                {
+                    "name": "support_level_2801400",
+                    "label": "英灵等级",
+                    "default": "90",
+                    "pipeline_type": "int"
+                }
+            ],
+            "pipeline_override": {
+                "助战action": {
+                    "attach": {
+                        "level": "{support_level_2801400}"
                     }
                 }
             }

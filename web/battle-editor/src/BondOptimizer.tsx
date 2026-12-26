@@ -4,6 +4,7 @@ import {api,apiBondInventory} from './api';
 import type {BondInventoryImportResult,BondInventorySettings,BondInventoryStatus} from './api';
 import {Modal} from './EditorModal';
 import {BondBreakdown} from './BondBreakdown';
+import {BondSlotExclusions} from './BondSlotExclusions';
 import {ServantClassButtons,shortClassName} from './ServantClassButtons';
 import {ServantBrowser} from './ServantBrowser';
 import {members,isSupportMember,servantFor} from './model';
@@ -29,6 +30,8 @@ export function BondOptimizer({data,catalog,onApply,onClose,onInventoryImported,
  const [importResult,setImportResult]=useState<BondInventoryImportResult['imported']|null>(null),[importError,setImportError]=useState('');
  const [costLimit,setCostLimit]=useState(String(initialCostLimit)),[bondBase,setBondBase]=useState(String(preferences.bondBase)),[rarity,setRarity]=useState(preferences.preferredRarity);
  const [allowedClassKeys,setAllowedClassKeys]=useState(preferences.allowedClassKeys);
+ // Slot numbers refer to this party only. Never carry them into browser preferences.
+ const [excludeBondSlots,setExcludeBondSlots]=useState<number[]>([]);
  const [reserved,setReserved]=useState<number|null>(()=>reservedBondSupport(data,preferences.reservedSupportSlot??preferredSupportSlot));
  const [rememberFailed,setRememberFailed]=useState(false),[costSaveFailed,setCostSaveFailed]=useState(false);
  // Merge immediate changes with the last saved settings, never with half-edited form fields.
@@ -80,7 +83,8 @@ export function BondOptimizer({data,catalog,onApply,onClose,onInventoryImported,
   onCostLimitChange(Number(costLimit));
   const snapshot=data;setPanel('settings');setOperation('optimize');setError('');setResult(null);
   try {
-   const response=await api('/bond/optimize','POST',{data:snapshot,options:{...options,costLimit:Number(costLimit),currentCost:null}});
+   const response=await api('/bond/optimize','POST',{data:snapshot,options:{...options,costLimit:Number(costLimit),currentCost:null,
+    ...(excludeBondSlots.length?{excludeBondSlots}:{})}});
    onApply(response,snapshot);setResult(response);setPanel('result');
   } catch(e){setError((e as Error).message);} finally {setOperation(null);}
  };
@@ -108,12 +112,13 @@ export function BondOptimizer({data,catalog,onApply,onClose,onInventoryImported,
      </div>
      {grand&&<small>冠位从者和普通礼装按原 COST 计费，羁绊礼装与报酬提升礼装免费。</small>}
     </section>
+    <BondSlotExclusions roster={roster} catalog={catalog} reserved={effectiveReserved} selected={excludeBondSlots} onChange={setExcludeBondSlots}/>
     <div className="bond-rules">
      <section>
       <h3><UserRound size={16}/>补入从者</h3>
       <label className="check-field"><input type="checkbox" checked={ownedServants} onChange={e=>remember({ownedServantsOnly:e.target.checked})}/>仅使用本地已持有从者</label>
       <label className="check-field"><input type="checkbox" checked={excludeMaxBondServants} aria-describedby="bond-exclude-max-help" onChange={e=>remember({excludeMaxBondServants:e.target.checked})}/>排除已达羁绊上限的从者</label>
-      <p id="bond-exclude-max-help">按库存记录判断上限，羁绊未知的从者仍可补入。</p>
+      <p id="bond-exclude-max-help">仅过滤补位候选。按库存记录判断，羁绊未知的从者仍可补入。</p>
       <button type="button" className="bond-link" onClick={()=>setPanel('exclude')}><UserRoundMinus size={15}/>排除补入从者<span>已排除 {excluded.length} 名</span><ChevronRight size={15}/></button>
      </section>
      <section>
@@ -190,7 +195,7 @@ export function BondOptimizer({data,catalog,onApply,onClose,onInventoryImported,
    </div>
   </div>}
   <div className="modal-bottom bond-modal-footer">
-   <p id="bond-disabled-reason" className="bond-disabled-reason" role="status">{busy?(operation==='optimize'?'正在规划从者与礼装组合…':'正在更新本地库存…'):disabledReason||'勾选项和排除名单自动保存，其他设置在执行时保存。'}</p>
+   <p id="bond-disabled-reason" className="bond-disabled-reason" role="status">{busy?(operation==='optimize'?'正在规划从者与礼装组合…':'正在更新本地库存…'):disabledReason||'不计羁绊的号位在关闭弹窗后重置。补位排除名单和搭配选项自动保存。'}</p>
    <div className="bond-footer-actions">
     <button className="button" disabled={busy} onClick={onClose}>{result||importResult?'完成':'取消'}</button>
     <button className="button primary" aria-describedby="bond-disabled-reason" disabled={!settings||busy||blocked||invalid} onClick={()=>void execute()}>{operation==='optimize'?<LoaderCircle className="bond-spinner" size={16}/>:<Play size={16}/>}执行羁绊最大化</button>

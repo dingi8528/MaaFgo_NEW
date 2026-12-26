@@ -1,15 +1,19 @@
-"""统一助战英灵选择的显示：职介简称(英文)、图鉴编号倒序。
+"""按可选从者目录补齐助战英灵，按图鉴编号倒序显示。
 
-仅更新已有候选的 label 和顺序，不增删从者、不修改内部 name、默认值、
-图标、等级/技能选项或 pipeline_override。数据更新后可再次运行；--check 只检查。
+保留已有候选的译名、默认值和专属选项，排除已合并的形态和不可选 NPC。
+数据更新后可再次运行；--check 只检查。
 """
 import argparse
 import copy
 import json
 import re
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "agent/chaldea"))
+from servant_aliases import selectable_servants
+
 CLASS_KEYS = {
     "剑士": "saber", "弓兵": "archer", "枪兵": "lancer", "骑兵": "rider",
     "魔术师": "caster", "暗杀者": "assassin", "狂战士": "berserker",
@@ -51,22 +55,56 @@ def build_servant_options(document, option_key, servants):
     return updated
 
 
+def add_missing_candidates(document, key, records):
+    options = document["option"]
+    selection = options[key]
+    choices = selection["cases"]
+    existing = {case["name"] for case in choices}
+    if len(existing) != len(choices):
+        raise ValueError(f"{key} 的助战列表存在重复从者")
+    for sid, servant in records.items():
+        if sid in existing:
+            continue
+        name = servant["name"]
+        icon = f"resource/base/image/servant_face/{servant['images'][0]}"
+        info = f"助战信息-{sid}"
+        level = f"support_level_{sid}"
+        choices.append({
+            "name": sid, "label": name,
+            "pipeline_override": {"助战action": {"attach": {"servant": sid}}},
+            "icon": icon, "option": [info, "宝具等级"],
+        })
+        options[info] = {
+            "type": "input", "label": "英灵等级",
+            "description": f'已选助战：{name}\n\n<img src="{icon}" width="79" height="79" alt="{name}头像" />',
+            "icon": icon,
+            "inputs": [{"name": level, "label": "英灵等级", "default": "90", "pipeline_type": "int"}],
+            "pipeline_override": {"助战action": {"attach": {"level": "{" + level + "}"}}},
+        }
+
+
 def build_documents(root=ROOT):
     catalog = json.loads((root / "agent/custom/servant_list.json").read_text(encoding="utf-8"))
-    servants = {str(item["id"]): item for item in catalog["servants"]}
+    classes = {value: key for key, value in CLASS_KEYS.items()}
+    classes["unBeast"] = "兽"
+    groups = {key: {} for key in CLASS_KEYS}
+    for item in selectable_servants(catalog["servants"]):
+        groups[classes[item["class"]]][str(item["id"])] = item
     directory = root / "assets/options/support"
     class_path = directory / "英灵选择.json"
     result = {class_path: build_class_options(
         json.loads(class_path.read_text(encoding="utf-8")), catalog["class_cn"])}
-    for path in sorted((directory / "英灵选择").glob("*.json")):
-        result[path] = build_servant_options(
-            json.loads(path.read_text(encoding="utf-8")), path.stem, servants)
+    for key, records in groups.items():
+        path = directory / "英灵选择" / f"{key}.json"
+        document = json.loads(path.read_text(encoding="utf-8"))
+        add_missing_candidates(document, key, records)
+        result[path] = build_servant_options(document, key, records)
     return result
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--check", action="store_true", help="只检查显示名称及顺序，不写入文件")
+    parser.add_argument("--check", action="store_true", help="只检查候选、显示名称及顺序，不写入文件")
     args = parser.parse_args()
     stale = []
     # 先完成所有文件的目录检查，避免数据缺失时只更新一半文件。

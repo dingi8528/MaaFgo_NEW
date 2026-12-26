@@ -319,6 +319,50 @@ class AndroidNcnnTests(unittest.TestCase):
 
 
 class AndroidInterfaceTests(unittest.TestCase):
+    def test_support_and_enhancement_cover_every_selectable_servant_once(self):
+        from servant_aliases import selectable_servants
+        from generate_support_servant_options import CLASS_KEYS
+
+        assets = ROOT / "assets"
+        options = android.adapt_interface(android.load_interface(assets), assets)["option"]
+        catalog = android.read_json(ROOT / "agent/custom/servant_list.json")
+        servants = {str(s["id"]): s for s in selectable_servants(catalog["servants"])}
+        for case in options["助战类型"]["cases"]:
+            self.assertIn("英灵选择", case["option"])
+        support = []
+        for group in options["英灵选择"]["cases"]:
+            key = group["name"]
+            if key == "不要求英灵":
+                continue
+            for case in options[key]["cases"]:
+                sid = case["pipeline_override"]["助战action"]["attach"]["servant"]
+                support.append(sid)
+                cls = servants[sid]["class"]
+                self.assertEqual(CLASS_KEYS[key], "beast" if cls == "unBeast" else cls)
+                info = options[f"助战信息-{sid}"]
+                self.assertEqual(info["icon"], case["icon"])
+                self.assertIn("宝具等级", case["option"])
+                self.assertEqual(info["pipeline_override"]["助战action"]["attach"]["level"],
+                                 "{" + info["inputs"][0]["name"] + "}")
+        self.assertCountEqual(support, servants.keys())
+
+        linked, all_servants = [], []
+        for key, option in options.items():
+            if key != "强化从者-全从者列表" and not key.startswith("强化从者-从者-"):
+                continue
+            for case in option["cases"]:
+                sid = case["pipeline_override"]["执行强化从者"]["attach"]["servant_id"]
+                self.assertEqual(case["option"], [f"强化从者-目标-{sid}"])
+                self.assertEqual(options[case["option"][0]]["icon"], case["icon"])
+                if key == "强化从者-全从者列表":
+                    all_servants.append(sid)
+                else:
+                    servant = servants[sid]
+                    self.assertEqual(key, f"强化从者-从者-{servant['rarity']}-{servant['class']}")
+                    linked.append(sid)
+        self.assertCountEqual(linked, servants.keys())
+        self.assertCountEqual(all_servants, servants.keys())
+
     def test_desktop_and_android_use_explicit_task_defaults(self):
         assets = ROOT / "assets"
         desktop = android.load_interface(assets)
@@ -525,6 +569,44 @@ class AndroidInterfaceTests(unittest.TestCase):
         (root / "LICENSE").write_text("fixture", encoding="utf-8")
         for name in ("rec.onnx", "det.onnx", "keys.txt"):
             (root / "assets/resource/model/ocr" / name).write_bytes(b"fixture")
+
+    def test_prepare_excludes_local_samples_and_debug_tools_but_keeps_runtime_files(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.write_prepare_support(root)
+            android.write_json(root / "assets/interface.json", self.fixture())
+            excluded = [
+                "agent/maafgo_mcp.py", "resource/base/pipeline/.自动编队.mpe.json",
+                "resource/base/pipeline/测试点击.json", "resource/base/pipeline/自动助战测试导航.json",
+                "resource/base/pipeline/自动编队测试导航.json", "resource/base/image/100130@0.png",
+                "resource/base/image/f_1001300.png", "resource/base/image/f_94003400.png",
+                "resource/cn/image/test.png", "resource/cn/image/术.png",
+                *(f"resource/cn/image/test{i}.png" for i in range(2, 6)),
+                "resource/base/image/强化从者/实机头像/来源.manifest",
+                "resource/cn/image/友情召唤/来源清单.manifest", "resource/base/model/.gitignore",
+            ]
+            kept = [
+                "resource/base/image/ServantStatus/manifest", "resource/base/image/servant_face/f_1001300.png",
+                "resource/base/image/EquipFaces/list/f_94003400.png", "resource/cn/image/职介/术.png",
+                "resource/base/pipeline/自动编队.json", "agent/custom/support_helpers.py",
+            ]
+            for name in excluded + kept:
+                path = (root if name.startswith("agent/") else root / "assets") / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(b"{}" if name in kept else b"local only")
+            output = root / "Android/assets"
+            android.prepare(root, output, abi="x86_64")
+            hashes = android.read_json(root / "Android/out/resource-sha256.json")
+            for name in excluded:
+                with self.subTest(excluded=name):
+                    self.assertFalse((output / name).exists())
+                    self.assertNotIn(name, hashes)
+                    original = (root if name.startswith("agent/") else root / "assets") / name
+                    self.assertEqual(original.read_bytes(), b"local only")
+            for name in kept:
+                with self.subTest(kept=name):
+                    self.assertEqual((output / name).read_bytes(), b"{}")
+                    self.assertIn(name, hashes)
 
     def test_prepare_omits_desktop_editor_but_preserves_native_formation(self):
         with tempfile.TemporaryDirectory() as tmp:
