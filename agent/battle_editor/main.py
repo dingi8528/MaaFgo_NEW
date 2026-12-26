@@ -9,8 +9,10 @@ from pathlib import Path
 if __package__ in (None, ""):
     # Direct execution with the embedded Python requires no installed project package.
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from battle_editor.inventory_storage import repair_legacy_inventory
     from battle_editor.server import create_server
 else:
+    from .inventory_storage import repair_legacy_inventory
     from .server import create_server
 
 
@@ -30,6 +32,7 @@ def main(argv=None):
         logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s", handlers=[logging.FileHandler(log_dir / "service.log", encoding="utf-8")], force=True)
         logging.info("编队编辑器已启动：%s", server.health())
         try:
+            repair_legacy_inventory(root)
             server.serve_forever()
         except KeyboardInterrupt:
             pass

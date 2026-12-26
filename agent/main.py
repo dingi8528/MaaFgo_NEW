@@ -74,6 +74,10 @@ def main():
     socket_id = sys.argv[-1]
     mfaalog.debug(f"[Agent] Starting Agent Server with socket_id: {socket_id}")
 
+    if os.name == "nt" and not IS_ANDROID:
+        from battle_editor.inventory_storage import repair_legacy_inventory
+        repair_legacy_inventory(project_root_dir)
+
     AgentServer.start_up(socket_id)
     AgentServer.join()
     AgentServer.shut_down()
