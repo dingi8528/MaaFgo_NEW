@@ -21,7 +21,7 @@ CONFIG_NODE = "原生自动战斗-高级策略配置"
 class HellishTrialConfigTests(unittest.TestCase):
     def test_trial_retains_source_and_formation_options_then_shared_strategy(self):
         self.assertEqual(TASK["option"], ["地狱的试炼-关卡"])
-        self.assertEqual(OPTIONS[TASK["option"][0]]["default_case"], "202612")
+        self.assertEqual(OPTIONS[TASK["option"][0]]["default_case"], "202701")
         self.assertEqual(CUSTOM, [
             "地狱的试炼-队伍方案", "地狱的试炼-挑战次数", "Chaldea编队方式", "原生自动战斗处理编队限制",
             "原生自动战斗是否使用茶壶", "原生自动战斗助战方式",
@@ -38,8 +38,8 @@ class HellishTrialConfigTests(unittest.TestCase):
         support = load("assets/options/原生自动战斗助战方式.json")["option"]["原生自动战斗助战方式"]
         expected = next(c for c in support["cases"] if c["name"] == "使用Chaldea配置")
         self.assertEqual(base["进本流程"], expected["pipeline_override"]["进本流程"])
-        self.assertEqual(set(STAGES), {"202610", "202611", "202612", "current"})
-        for month in ("202610", "202611", "202612"):
+        self.assertEqual(set(STAGES), {"202610", "202611", "202612", "202701", "current"})
+        for month in ("202610", "202611", "202612", "202701"):
             mode = OPTIONS[STAGES[month]["option"][0]]
             cases = {c["name"]: c for c in mode["cases"]}
             self.assertEqual(mode["default_case"], "builtin")
@@ -62,7 +62,7 @@ class HellishTrialConfigTests(unittest.TestCase):
         entry = TASK["pipeline_override"]["原生自动战斗入口"]
         self.assertEqual(entry["attach"]["native_battle_config_node"], CONFIG_NODE)
         self.assertNotIn("native_battle_trial_profile", entry["attach"])
-        for month in ("202610", "202611", "202612"):
+        for month in ("202610", "202611", "202612", "202701"):
             for name in ("原生自动战斗入口", "执行自动编队"):
                 self.assertEqual(STAGES[month]["pipeline_override"][name]["attach"]["native_battle_trial_profile"],
                                  "hellish_" + month)

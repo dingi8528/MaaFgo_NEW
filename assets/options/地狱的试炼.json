@@ -4,8 +4,42 @@
       "type": "select",
       "label": "关卡",
       "description": "指定月份会核对游戏中的关卡名称。新月份还没有内置方案时，选「当前开放关卡（自定义）」并填写自己的方案。",
-      "default_case": "202612",
+      "default_case": "202701",
       "cases": [
+        {
+          "name": "202701",
+          "label": "2027 年 1 月 · 開講！ヘルズキッチンお試し版",
+          "option": [
+            "地狱的试炼-202701方案来源"
+          ],
+          "pipeline_override": {
+            "地狱的试炼-本期关卡标题": {
+              "recognition": {
+                "type": "TemplateMatch",
+                "param": {
+                  "template": "battle/hellish_trial/quest_202701_hells_kitchen.png",
+                  "roi": [
+                    720,
+                    130,
+                    390,
+                    78
+                  ],
+                  "threshold": 0.92
+                }
+              }
+            },
+            "原生自动战斗入口": {
+              "attach": {
+                "native_battle_trial_profile": "hellish_202701"
+              }
+            },
+            "执行自动编队": {
+              "attach": {
+                "native_battle_trial_profile": "hellish_202701"
+              }
+            }
+          }
+        },
         {
           "name": "202612",
           "label": "2026 年 12 月 · 無彩色の陣営",
@@ -131,6 +165,57 @@
                     "地狱的试炼-关卡前景文字"
                   ]
                 }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "地狱的试炼-202701方案来源": {
+      "type": "select",
+      "label": "方案来源",
+      "default_case": "builtin",
+      "cases": [
+        {
+          "name": "builtin",
+          "label": "内置方案",
+          "option": [
+            "地狱的试炼-202701内置方案"
+          ]
+        },
+        {
+          "name": "custom",
+          "label": "自定义",
+          "option": [
+            "地狱的试炼-队伍方案",
+            "地狱的试炼-挑战次数",
+            "Chaldea编队方式",
+            "原生自动战斗处理编队限制",
+            "原生自动战斗是否使用茶壶",
+            "原生自动战斗助战方式",
+            "原生自动战斗羁绊满停止",
+            "原生自动战斗羁绊9停止",
+            "原生自动战斗高级策略"
+          ]
+        }
+      ]
+    },
+    "地狱的试炼-202701内置方案": {
+      "type": "select",
+      "label": "内置方案",
+      "description": "梅林需解锁追加技能 5（被动 5，Lv.1 即可），并将二技能升至 Lv.10，才能在第 1、6 回合各开一次全队无敌。\n\n实战 9 回合完成 14 项。借 Lv.120 宝具 5、满破黑之圣杯的冠位 U－奥尔加玛丽（第一、二阶段）。自备梅林、玛修、光之高扬斯卡娅、哈贝特洛特和迦勒底战斗服。开始前请将玛修的战斗形象切到「オルテナウス（改修型）」，自有从者不带礼装，第六格留空。自动编队，助战和高级策略使用方案配置。第一面按 5 回合编排，缺红卡或火候不足时需手动调整。",
+      "default_case": "olga_merlin",
+      "cases": [
+        {
+          "name": "olga_merlin",
+          "label": "U 所长与梅林 · 9 回合（1 场）",
+          "pipeline_override": {
+            "地狱的试炼-入口": {
+              "attach": {
+                "battle_count": 1,
+                "trial_presets": [
+                  "地狱的试炼_202701_地狱厨房_U所长梅林9T.json"
+                ]
               }
             }
           }

@@ -25,7 +25,7 @@ from test_main_story_framework import FrameworkResources, ScreenController
 from battle.runtime.formation_session import SESSION_NODE, session_override, sessions
 
 
-def trial_options(month="202612"):
+def trial_options(month):
     options = json.loads((ROOT / "assets/options/地狱的试炼.json").read_text("utf-8"))["option"]
     task = json.loads((ROOT / "assets/tasks/地狱的试炼.json").read_text("utf-8"))["task"][0]
     stage = next(c for c in options["地狱的试炼-关卡"]["cases"] if c["name"] == month)
@@ -53,7 +53,7 @@ class TrialEntryTests(FrameworkResources, unittest.TestCase):
         self.assertTrue(self.tasker.bind(self.resource_jp, self.screen))
         self.addCleanup(lambda: self.tasker.post_stop().wait())
 
-    def test_default_sequence_switches_support_formation_and_battle_together(self):
+    def test_monthly_sequence_switches_support_formation_and_battle_together(self):
         observed = []
 
         class Probe(CustomAction):
@@ -68,24 +68,60 @@ class TrialEntryTests(FrameworkResources, unittest.TestCase):
         resource = self.resource_jp
         self.assertTrue(resource.register_custom_action("probe", Probe()))
         self.assertTrue(resource.register_custom_action("auto_battle_repeat", repeat_action.AutoBattleRepeatAction()))
-        overrides = trial_options()
-        overrides["地狱的试炼-单场入口"] = {
-            "action": {"type": "Custom", "param": {"custom_action": "probe"}}, "next": [],
-        }
-        self.assertTrue(self.tasker.post_task("地狱的试炼-入口", overrides).wait().succeeded)
-        self.assertEqual(len(observed), 2)
-        for sources, marker in zip(observed, ("_B1_", "_B2_")):
-            self.assertEqual(len(set(sources)), 1)
-            path = Path(sources[0])
-            self.assertEqual(path.parent, ROOT / "assets/resource/base/battle_presets")
-            self.assertIn(marker, path.name)
-            self.assertTrue(path.is_file())
+        for month, markers in (("202701", ("_U所长梅林9T",)), ("202612", ("_B1_", "_B2_"))):
+            observed.clear()
+            overrides = trial_options(month)
+            overrides["地狱的试炼-单场入口"] = {
+                "action": {"type": "Custom", "param": {"custom_action": "probe"}}, "next": [],
+            }
+            self.assertTrue(self.tasker.post_task("地狱的试炼-入口", overrides).wait().succeeded)
+            self.assertEqual(len(observed), len(markers))
+            for sources, marker in zip(observed, markers):
+                self.assertEqual(len(set(sources)), 1)
+                path = Path(sources[0])
+                self.assertEqual(path.parent, ROOT / "assets/resource/base/battle_presets")
+                self.assertIn(marker, path.name)
+                self.assertTrue(path.is_file())
 
-        # Both files must be present before starting even the first round.
-        observed.clear()
-        overrides["地狱的试炼-入口"]["attach"]["trial_presets"][1] = "missing.json"
-        self.assertTrue(self.tasker.post_task("地狱的试炼-入口", overrides).wait().failed)
-        self.assertEqual(observed, [])
+            # A missing final file must stop the task before even the first round.
+            observed.clear()
+            overrides["地狱的试炼-入口"]["attach"]["trial_presets"][-1] = "missing.json"
+            self.assertTrue(self.tasker.post_task("地狱的试炼-入口", overrides).wait().failed)
+            self.assertEqual(observed, [])
+
+    def test_trial_recognizes_recommended_support_without_card_flags(self):
+        node = "地狱的试炼-已在助战编队战斗"
+        image_root = ROOT / "assets/resource/base/image"
+        for template, x, y in (("助战选择界面标记.png", 930, 6),
+                               ("support/技能显示切换.png", 815, 101)):
+            with self.subTest(template=template):
+                self.screen.image.fill(0)
+                patch = cv2.imdecode(np.fromfile(image_root / template, np.uint8), cv2.IMREAD_COLOR)
+                h, w = patch.shape[:2]
+                self.screen.image[y:y+h, x:x+w] = patch
+                overrides = trial_options("202701")
+                overrides["测试试炼"] = {"next": [node, "全局空节点"]}
+                overrides[node] = {"next": []}
+                job = self.tasker.post_task("测试试炼", overrides).wait()
+                self.assertTrue(job.succeeded)
+                self.assertEqual(job.get().nodes[-1].name, node)
+                self.assertEqual(self.screen.clicks, [])
+
+    def test_repeat_exp_screen_without_readable_touch_prompt(self):
+        path = ROOT / "assets/resource/base/image/battle/bond/战后经验标题.png"
+        patch = cv2.imdecode(np.fromfile(path, np.uint8), cv2.IMREAD_COLOR)
+        h, w = patch.shape[:2]
+        self.screen.image[184:184+h, 650:650+w] = patch
+        node = "地狱的试炼-结算触摸提示"
+        overrides = trial_options("202701")
+        overrides["测试试炼"] = {"next": [node, "全局空节点"]}
+        overrides[node] = {"next": [], "post_delay": 0}
+        job = self.tasker.post_task("测试试炼", overrides).wait()
+        self.assertTrue(job.succeeded)
+        self.assertEqual(job.get().nodes[-1].name, node)
+        self.assertEqual(len(self.screen.clicks), 1)
+        x, y = self.screen.clicks[0]
+        self.assertTrue(650 <= x < 650 + w and 184 <= y < 184 + h, (x, y))
 
     def test_shared_activity_markers_and_selected_month_guard(self):
         def stamp(frame, name, x, y):
@@ -102,20 +138,23 @@ class TrialEntryTests(FrameworkResources, unittest.TestCase):
         stamp(frame, "quest_202612_musaishoku", 868, 155)
         entry = "地狱的试炼-活动页本期关卡"
         returned = "地狱的试炼-已返回活动页"
-        for month, missing, expected in (
+        for month, variant, expected in (
             ("202612", None, entry), ("202611", None, returned), ("current", "month", entry),
+            ("202701", None, returned), ("202701", "january", entry), ("202612", "january", returned),
             ("202612", "left", "全局空节点"), ("202612", "right", "全局空节点"),
             ("current", "popup", "全局空节点"),
         ):
-            with self.subTest(month=month, missing=missing):
+            with self.subTest(month=month, variant=variant):
                 self.screen.image = frame.copy()
-                if missing == "month":
+                if variant == "month":
                     self.screen.image[155:181, 868:984] = 0
-                elif missing == "left":
+                elif variant == "january":
+                    stamp(self.screen.image, "quest_202701_hells_kitchen", 842, 155)
+                elif variant == "left":
                     self.screen.image[:, :190] = 0
-                elif missing == "right":
+                elif variant == "right":
                     self.screen.image[205:280, 1150:] = 0
-                elif missing == "popup":
+                elif variant == "popup":
                     self.screen.image[80:640, 175:1106] = 0
                 self.screen.clicks.clear()
                 overrides = trial_options(month)

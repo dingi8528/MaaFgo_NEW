@@ -190,7 +190,7 @@ class NativeAdvancedStrategyResourcesTests(unittest.TestCase):
                                   "chaldea_gate_quest_type": gate}
                     if name == "地狱的试炼":
                         builtin = visible(task["option"], selections)
-                        self.assertEqual(builtin[-1], "地狱的试炼-202612内置方案")
+                        self.assertEqual(builtin[-1], "地狱的试炼-202701内置方案")
                         self.assertNotIn(KEY, builtin)
                         selections["地狱的试炼-关卡"] = "current"
                     self.assertEqual(visible(task["option"], selections)[-1], KEY)

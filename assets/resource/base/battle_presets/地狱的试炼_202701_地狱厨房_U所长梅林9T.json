@@ -1,0 +1,657 @@
+{
+  "quest": {
+    "id": 94170600,
+    "phase": 1,
+    "region": "JP"
+  },
+  "team": {
+    "onFieldSvts": [
+      {
+        "svtId": 4000100,
+        "supportType": "friend",
+        "lv": 120,
+        "tdLv": 5,
+        "tdId": 4000101,
+        "skillLvs": [
+          10,
+          10,
+          10
+        ],
+        "skillIds": [
+          2516650,
+          2517450,
+          2518650
+        ],
+        "limitCount": 2,
+        "grandSvt": true,
+        "equip1": {
+          "id": 9400480,
+          "limitBreak": true
+        }
+      },
+      {
+        "svtId": 500800,
+        "supportType": "none",
+        "lv": 90,
+        "tdLv": 1,
+        "tdId": 500801,
+        "skillLvs": [
+          10,
+          10,
+          10
+        ],
+        "skillIds": [
+          321550,
+          322551,
+          323650
+        ]
+      },
+      {
+        "svtId": 800100,
+        "supportType": "none",
+        "lv": 100,
+        "tdLv": 4,
+        "tdId": 800106,
+        "skillLvs": [
+          10,
+          10,
+          10
+        ],
+        "skillIds": [
+          744450,
+          460250,
+          2162350
+        ],
+        "limitCount": 800140
+      }
+    ],
+    "backupSvts": [
+      {
+        "svtId": 604200,
+        "supportType": "none",
+        "lv": 100,
+        "tdLv": 1,
+        "tdId": 604201,
+        "skillLvs": [
+          10,
+          10,
+          10
+        ],
+        "skillIds": [
+          905550,
+          906550,
+          907550
+        ]
+      },
+      {
+        "svtId": 404200,
+        "supportType": "none",
+        "lv": 80,
+        "tdLv": 5,
+        "tdId": 404201,
+        "skillLvs": [
+          10,
+          10,
+          10
+        ],
+        "skillIds": [
+          889550,
+          890450,
+          891650
+        ]
+      },
+      null
+    ],
+    "mysticCode": {
+      "mysticCodeId": 20,
+      "level": 10
+    },
+    "name": "2027年1月 · 地狱厨房 · U所长与梅林 9T"
+  },
+  "actions": [
+    {
+      "type": "skill",
+      "svt": 1,
+      "skill": 1,
+      "actor": {
+        "initialSlot": 1,
+        "svtId": 500800
+      }
+    },
+    {
+      "type": "skill",
+      "svt": 0,
+      "skill": 0,
+      "actor": {
+        "initialSlot": 0,
+        "svtId": 4000100
+      }
+    },
+    {
+      "type": "attack",
+      "options": {
+        "enemyTarget": 1
+      },
+      "attacks": [
+        {
+          "svt": 0,
+          "isTD": false,
+          "actor": {
+            "initialSlot": 0,
+            "svtId": 4000100
+          },
+          "card": 3,
+          "cardType": 2
+        },
+        {
+          "svt": 0,
+          "isTD": false,
+          "actor": {
+            "initialSlot": 0,
+            "svtId": 4000100
+          },
+          "card": 4,
+          "cardType": 2
+        },
+        {
+          "svt": 0,
+          "isTD": false,
+          "actor": {
+            "initialSlot": 0,
+            "svtId": 4000100
+          },
+          "card": 1,
+          "cardType": 1
+        }
+      ]
+    },
+    {
+      "type": "skill",
+      "svt": 2,
+      "skill": 2,
+      "actor": {
+        "initialSlot": 2,
+        "svtId": 800100
+      }
+    },
+    {
+      "type": "attack",
+      "options": {
+        "enemyTarget": 1
+      },
+      "attacks": [
+        {
+          "anyServant": true,
+          "isTD": false,
+          "cardType": 2
+        },
+        {
+          "anyServant": true,
+          "isTD": false,
+          "cardType": 2
+        },
+        {
+          "anyServant": true,
+          "isTD": false,
+          "cardType": 1
+        }
+      ]
+    },
+    {
+      "type": "skill",
+      "svt": 1,
+      "skill": 0,
+      "actor": {
+        "initialSlot": 1,
+        "svtId": 500800
+      }
+    },
+    {
+      "type": "attack",
+      "options": {
+        "enemyTarget": 1
+      },
+      "attacks": [
+        {
+          "anyServant": true,
+          "isTD": false,
+          "cardType": 2
+        },
+        {
+          "anyServant": true,
+          "isTD": false,
+          "cardType": 1
+        },
+        {
+          "anyServant": true,
+          "isTD": false,
+          "cardType": 1
+        }
+      ]
+    },
+    {
+      "type": "skill",
+      "svt": 2,
+      "skill": 1,
+      "actor": {
+        "initialSlot": 2,
+        "svtId": 800100
+      }
+    },
+    {
+      "type": "attack",
+      "options": {
+        "enemyTarget": 1
+      },
+      "attacks": [
+        {
+          "anyServant": true,
+          "isTD": false,
+          "cardType": 2
+        },
+        {
+          "anyServant": true,
+          "isTD": false,
+          "cardType": 1
+        },
+        {
+          "anyServant": true,
+          "isTD": false,
+          "cardType": 1
+        }
+      ]
+    },
+    {
+      "type": "skill",
+      "svt": 0,
+      "skill": 2,
+      "actor": {
+        "initialSlot": 0,
+        "svtId": 4000100
+      }
+    },
+    {
+      "type": "skill",
+      "svt": 0,
+      "skill": 1,
+      "actor": {
+        "initialSlot": 0,
+        "svtId": 4000100
+      }
+    },
+    {
+      "type": "skill",
+      "svt": null,
+      "skill": 1,
+      "options": {
+        "enemyTarget": 2
+      }
+    },
+    {
+      "type": "attack",
+      "options": {
+        "enemyTarget": 2
+      },
+      "attacks": [
+        {
+          "anyServant": true,
+          "isTD": false,
+          "cardType": 2
+        },
+        {
+          "anyServant": true,
+          "isTD": false,
+          "cardType": 2
+        },
+        {
+          "svt": 0,
+          "isTD": true,
+          "actor": {
+            "initialSlot": 0,
+            "svtId": 4000100
+          },
+          "card": -1
+        }
+      ]
+    },
+    {
+      "type": "skill",
+      "svt": null,
+      "skill": 2
+    },
+    {
+      "type": "skill",
+      "svt": 2,
+      "skill": 0,
+      "actor": {
+        "initialSlot": 4,
+        "svtId": 404200
+      },
+      "options": {
+        "playerTarget": 0
+      }
+    },
+    {
+      "type": "skill",
+      "svt": 2,
+      "skill": 2,
+      "actor": {
+        "initialSlot": 4,
+        "svtId": 404200
+      },
+      "options": {
+        "playerTarget": 0
+      }
+    },
+    {
+      "type": "skill",
+      "svt": 1,
+      "skill": 2,
+      "actor": {
+        "initialSlot": 1,
+        "svtId": 500800
+      },
+      "options": {
+        "playerTarget": 0
+      }
+    },
+    {
+      "type": "skill",
+      "svt": 1,
+      "skill": 1,
+      "actor": {
+        "initialSlot": 1,
+        "svtId": 500800
+      }
+    },
+    {
+      "type": "skill",
+      "svt": 0,
+      "skill": 0,
+      "actor": {
+        "initialSlot": 0,
+        "svtId": 4000100
+      }
+    },
+    {
+      "type": "attack",
+      "options": {
+        "enemyTarget": 1
+      },
+      "attacks": [
+        {
+          "svt": 0,
+          "isTD": false,
+          "actor": {
+            "initialSlot": 0,
+            "svtId": 4000100
+          },
+          "card": 3,
+          "cardType": 2
+        },
+        {
+          "svt": 0,
+          "isTD": false,
+          "actor": {
+            "initialSlot": 0,
+            "svtId": 4000100
+          },
+          "card": 0,
+          "cardType": 3
+        },
+        {
+          "svt": 0,
+          "isTD": false,
+          "actor": {
+            "initialSlot": 0,
+            "svtId": 4000100
+          },
+          "card": 1,
+          "cardType": 1
+        }
+      ]
+    },
+    {
+      "type": "retire",
+      "svt": 2,
+      "actor": {
+        "initialSlot": 4,
+        "svtId": 404200
+      }
+    },
+    {
+      "type": "skill",
+      "svt": 2,
+      "skill": 2,
+      "actor": {
+        "initialSlot": 3,
+        "svtId": 604200
+      },
+      "options": {
+        "playerTarget": 0
+      }
+    },
+    {
+      "type": "skill",
+      "svt": 2,
+      "skill": 1,
+      "actor": {
+        "initialSlot": 3,
+        "svtId": 604200
+      },
+      "options": {
+        "playerTarget": 0
+      }
+    },
+    {
+      "type": "skill",
+      "svt": null,
+      "skill": 0
+    },
+    {
+      "type": "attack",
+      "options": {
+        "enemyTarget": 0
+      },
+      "attacks": [
+        {
+          "svt": 0,
+          "isTD": true,
+          "actor": {
+            "initialSlot": 0,
+            "svtId": 4000100
+          },
+          "card": -1
+        },
+        {
+          "svt": 0,
+          "isTD": false,
+          "actor": {
+            "initialSlot": 0,
+            "svtId": 4000100
+          },
+          "card": 0,
+          "cardType": 3
+        },
+        {
+          "svt": 0,
+          "isTD": false,
+          "actor": {
+            "initialSlot": 0,
+            "svtId": 4000100
+          },
+          "card": 3,
+          "cardType": 2
+        }
+      ]
+    },
+    {
+      "type": "skill",
+      "svt": 2,
+      "skill": 0,
+      "actor": {
+        "initialSlot": 3,
+        "svtId": 604200
+      },
+      "options": {
+        "playerTarget": 0
+      }
+    },
+    {
+      "type": "skill",
+      "svt": 0,
+      "skill": 2,
+      "actor": {
+        "initialSlot": 0,
+        "svtId": 4000100
+      }
+    },
+    {
+      "type": "skill",
+      "svt": 0,
+      "skill": 1,
+      "actor": {
+        "initialSlot": 0,
+        "svtId": 4000100
+      }
+    },
+    {
+      "type": "attack",
+      "options": {
+        "enemyTarget": 1
+      },
+      "attacks": [
+        {
+          "svt": 1,
+          "isTD": true,
+          "actor": {
+            "initialSlot": 1,
+            "svtId": 500800
+          },
+          "card": -1
+        },
+        {
+          "svt": 0,
+          "isTD": true,
+          "actor": {
+            "initialSlot": 0,
+            "svtId": 4000100
+          },
+          "card": -1
+        },
+        {
+          "svt": 0,
+          "isTD": false,
+          "actor": {
+            "initialSlot": 0,
+            "svtId": 4000100
+          },
+          "card": 3,
+          "cardType": 2
+        }
+      ]
+    },
+    {
+      "type": "skill",
+      "svt": 1,
+      "skill": 0,
+      "actor": {
+        "initialSlot": 1,
+        "svtId": 500800
+      }
+    },
+    {
+      "type": "skill",
+      "svt": 0,
+      "skill": 0,
+      "actor": {
+        "initialSlot": 0,
+        "svtId": 4000100
+      }
+    },
+    {
+      "type": "attack",
+      "options": {
+        "enemyTarget": 1
+      },
+      "attacks": [
+        {
+          "svt": 0,
+          "isTD": false,
+          "actor": {
+            "initialSlot": 0,
+            "svtId": 4000100
+          },
+          "card": 3,
+          "cardType": 2
+        },
+        {
+          "svt": 0,
+          "isTD": false,
+          "actor": {
+            "initialSlot": 0,
+            "svtId": 4000100
+          },
+          "card": 1,
+          "cardType": 1
+        },
+        {
+          "svt": 0,
+          "isTD": false,
+          "actor": {
+            "initialSlot": 0,
+            "svtId": 4000100
+          },
+          "card": 4,
+          "cardType": 2
+        }
+      ]
+    }
+  ],
+  "delegate": {
+    "replaceMemberIndexes": [
+      [
+        2,
+        1
+      ]
+    ]
+  },
+  "maaAdvancedStrategy": {
+    "preset": "balanced",
+    "openingHand": {
+      "enabled": false
+    },
+    "nativeStrategyOverrides": {
+      "preferred_servant_ids": [
+        "4000100"
+      ],
+      "np_colors_by_servant_id": {
+        "4000100": "B",
+        "500800": "A",
+        "800100": "A",
+        "604200": "B",
+        "404200": "A"
+      },
+      "color_weights": {
+        "B": 20,
+        "A": 16,
+        "Q": 0
+      },
+      "mighty_chain_weight": 0,
+      "brave_chain_weight": 0
+    },
+    "autoServantSkills": false,
+    "maxTurns": 9,
+    "fillPriority": "chain"
+  },
+  "_guideNotes": {
+    "source": "https://www.bilibili.com/video/BV1b1mTzrERL/",
+    "result": "日服手动实战 9 回合，1 月任务 14/14。配置按第一面 5 回合编排，随机发牌可能改变进度。",
+    "requirements": "梅林需解锁追加技能 5（被动 5，Lv.1 即可），并将二技能升至 Lv.10，才能在第 1、6 回合各开一次全队无敌。借冠位一、二阶段 U 所长，满破黑之圣杯。玛修切奥特瑙斯（改修型），自有从者不带礼装，第六格空。迦勒底战斗服。",
+    "waves": [
+      "第 1～5 回合瞄准中央食材叠火候，连续出红，避免三色。火候达到 15～24 且灼伤清空时收尾。第 5 回合切左侧巴御前，眩晕防宝具，红卡先于宝具。",
+      "第 6 回合第三位和第五位互换，哈贝特洛特献祭。所长对中间鲨鱼红绿蓝暴击，梅林必须存活。第 7 回合光之高扬斯卡娅上场，保留一技能。",
+      "第 8 回合光之一技能给所长，所长三技能先于二技能。梅林宝具接所长宝具破条，第 9 回合所长红蓝红收尾。"
+    ]
+  }
+}

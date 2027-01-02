@@ -56,7 +56,7 @@ class NativeBondOptionTests(unittest.TestCase):
         trial = read("assets/options/地狱的试炼.json")["option"]
         custom = [c["option"] for item in trial.values() for c in item.get("cases", [])
                   if c["name"] in ("current", "custom") and "原生自动战斗高级策略" in c.get("option", [])]
-        self.assertEqual(len(custom), 4)
+        self.assertEqual(len(custom), len(trial["地狱的试炼-关卡"]["cases"]))
         entries.extend(custom)
         for path, name in (("战斗方式", "battle_mode"), ("自动推主线", "主线-战斗方式"),
                            ("自动清free本", "Free-战斗方式")):
