@@ -85,3 +85,12 @@ test('draft bindings reject incomplete or transformed server identities instead 
  const restored=battleSourceRecord(exact)!;assert.deepEqual(restored,exact);
  restored.hash='c'.repeat(64);assert.equal(exact.hash,source.hash);
 });
+
+test('trial copies can only create new local files, even if a local file shares the original name',async()=>{
+ const lookup=async()=>source;
+ await assert.rejects(prepareBattleSave('原方案.JSON',data,null,lookup,source.name),/内置方案只读/);
+ const copy=await prepareBattleSave('试炼副本',data,null,lookup,source.name);
+ assert.equal(copy.target,null);
+ assert.equal(battleSaveRequest(copy).method,'POST');
+ assert.equal(copy.name,'试炼副本.json');
+});

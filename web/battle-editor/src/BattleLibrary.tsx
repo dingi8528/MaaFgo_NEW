@@ -5,11 +5,13 @@ import type {Catalog,Servant} from './model';
 import {BATTLE_LIBRARY_SORT_OPTIONS,battleLibraryTimeText,battleLibraryTitle,changeBattleLibrarySort,filterAndSortBattleLibrary,loadBattleLibraryPreferences,saveBattleLibraryPreferences} from './battleLibraryModel';
 import type {BattleLibraryItem,BattleLibrarySortKey,DraftLibraryItem} from './battleLibraryModel';
 import './battleLibrary.css';
+import {TrialLibrary,type TrialPlan} from './TrialLibrary';
 import {turnCountText} from './turnSummary';
 
 export type BattleLibraryProps={
  catalog:Catalog;battles:BattleLibraryItem[];draftCount:number;battleDirectory?:string;busy?:boolean;loading?:boolean;listError?:string;warning?:string;
  query:string;onQuery:(value:string)=>void;onClose:()=>void;
+ onTrial:(item:TrialPlan)=>Promise<boolean>;
  onOpen:(name:string)=>Promise<unknown>;onCopy:(name:string)=>Promise<unknown>;onNew:()=>Promise<unknown>;
  onImport:()=>void;onDrafts:()=>void;onRefresh:()=>Promise<void>;
  onFavorite:(name:string,favorite:boolean)=>Promise<{name:string;favorite:boolean}>;
@@ -43,7 +45,8 @@ function DeleteBattleDialog({item,onCancel,onDelete}:{item:BattleLibraryItem;onC
  </dialog>;
 }
 
-export function BattleLibrary({catalog,battles,draftCount,battleDirectory,busy=false,loading,listError,warning,query,onQuery,onClose,onOpen,onCopy,onNew,onImport,onDrafts,onRefresh,onFavorite,onDelete}:BattleLibraryProps){
+export function BattleLibrary({catalog,battles,draftCount,battleDirectory,busy=false,loading,listError,warning,query,onQuery,onClose,onTrial,onOpen,onCopy,onNew,onImport,onDrafts,onRefresh,onFavorite,onDelete}:BattleLibraryProps){
+ const [trial,setTrial]=useState(false),[trialQuery,setTrialQuery]=useState('');
  const [preferences,setPreferences]=useState(loadBattleLibraryPreferences),[error,setError]=useState(''),[action,setAction]=useState(''),[favorites,setFavorites]=useState<Set<string>>(()=>new Set());
  const [deleting,setDeleting]=useState<(BattleLibraryItem&{hash:string})|null>(null);
  const mounted=useRef(false),actionPending=useRef(false),favoritePending=useRef(new Set<string>());
@@ -77,13 +80,17 @@ export function BattleLibrary({catalog,battles,draftCount,battleDirectory,busy=f
  const directionLabel=preferences.sortKey==='name'?(preferences.direction==='asc'?'名称 A → Z':'名称 Z → A'):(preferences.direction==='desc'?'最新在前':'最早在前');
 
  return <Modal title="方案库" wide closeDisabled={locked} onClose={()=>{if(!actionPending.current&&!busy)onClose();}}>
-  <section className="battle-library-body" aria-label="本地方案库">
+  <section className="battle-library-body" aria-label="方案库内容">
    <div className="library-toolbar">
-    <label className="search-field"><Search size={18}/><input value={query} onChange={event=>onQuery(event.target.value)} placeholder="搜索队名或文件名" aria-label="搜索方案"/></label>
+    <select className="library-source" aria-label="方案来源" disabled={locked} value={trial?'trial':'local'} onChange={event=>{setTrial(event.target.value==='trial');setError('');}}>
+     <option value="local">本地方案</option><option value="trial">地狱试炼</option>
+    </select>
+    <label className="search-field"><Search size={18}/><input value={trial?trialQuery:query} onChange={event=>(trial?setTrialQuery:onQuery)(event.target.value)} placeholder={trial?'搜索月份、文件名或从者':'搜索队名或文件名'} aria-label="搜索方案"/></label>
     <button type="button" className="button" disabled={locked} onClick={onDrafts}><BookOpen size={16}/>草稿 {draftCount}</button>
     <button type="button" className="button" disabled={locked} onClick={onImport}><Upload size={16}/>导入</button>
     <button type="button" className="button primary" disabled={locked} onClick={()=>void run('new',onNew)}><Plus size={16}/>新建方案</button>
    </div>
+   {trial?<TrialLibrary catalog={catalog} query={trialQuery} locked={locked} error={error} onClear={()=>setTrialQuery('')} onOpen={item=>void run('trial',()=>onTrial(item))}/>:<>
    <div className="battle-library-order">
     <label><span>排序</span><select aria-label="方案排序" value={preferences.sortKey} onChange={event=>setPreferences(previous=>changeBattleLibrarySort(previous,event.target.value as BattleLibrarySortKey))}>{BATTLE_LIBRARY_SORT_OPTIONS.map(option=><option value={option.key} key={option.key}>{option.label}</option>)}</select></label>
     <button type="button" className="button battle-library-direction" aria-label={`切换排序方向，当前${directionLabel}`} title="切换升序 / 降序" onClick={()=>setPreferences(previous=>({...previous,direction:previous.direction==='asc'?'desc':'asc'}))}>{preferences.direction==='desc'?<ArrowDownWideNarrow size={15}/>:<ArrowUpWideNarrow size={15}/>}<span>{directionLabel}</span></button>
@@ -107,6 +114,7 @@ export function BattleLibrary({catalog,battles,draftCount,battleDirectory,busy=f
     {loading?<div className="large-empty" role="status"><LoaderCircle className="battle-library-spinner" size={24}/>正在读取本地方案…</div>:!listError&&!rows.length&&<div className="large-empty"><FolderOpen size={35}/><h3>{battles.length?'没有匹配的方案':'还没有本地战斗方案'}</h3><p>{battles.length?'可以调整搜索内容后重试。':'新建编队，或导入已有 Chaldea JSON。'}</p>{query&&<button type="button" className="button" onClick={()=>onQuery('')}>清除搜索</button>}</div>}
    </div>
    <div className="modal-bottom"><span className="muted">{battleDirectory}</span><button type="button" className="text-button" disabled={locked||favorites.size>0} onClick={()=>void run('refresh',onRefresh)}><RefreshCw size={14} className={action==='refresh'?'battle-library-spinner':''}/>刷新</button></div>
+   </>}
   </section>
   {deleting&&<DeleteBattleDialog item={deleting} onCancel={()=>setDeleting(null)} onDelete={()=>{
    const {name,hash}=deleting;

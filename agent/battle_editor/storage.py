@@ -194,6 +194,25 @@ class BattleStorage:
             raw = self._read(path)
             return {"name": path.name, "data": decode_json(raw), "hash": digest(raw), "path": str(path)}
 
+    def list_trial_presets(self) -> dict:
+        """Expose shipped plans separately from writable config/Battle documents."""
+        try:
+            from ..battle.data.trial_presets import BUNDLED_BATTLE_PRESETS, trial_preset_path
+        except ImportError:
+            from battle.data.trial_presets import BUNDLED_BATTLE_PRESETS, trial_preset_path
+
+        rows = []
+        for name in sorted(BUNDLED_BATTLE_PRESETS):
+            try:
+                path = trial_preset_path(self.root, name)
+                if path is None:
+                    raise EditorError("missing_preset", "缺少预设文件，请重新解压完整安装包后刷新方案库。")
+                data = decode_json(self._read(path))
+                rows.append({"name": name, **_battle_summary(data, path.stem), "preset": data})
+            except (EditorError, OSError) as exc:
+                rows.append({"name": name, "error": str(exc)})
+        return {"battles": rows}
+
     def _library_path(self) -> Path:
         path = self.editor_dir / "library.json"
         if path.is_symlink():

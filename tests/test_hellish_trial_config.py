@@ -53,9 +53,17 @@ class HellishTrialConfigTests(unittest.TestCase):
                 self.assertEqual(len(names), 2 if case["name"] == "B1_B2" else 1)
                 for name in names:
                     self.assertTrue(name.startswith("地狱的试炼_" + month + "_"))
+                    self.assertIn("方案库", listing["description"])
+                    self.assertIn(name, listing["description"])
                     data = load("assets/resource/base/battle_presets/" + name)
                     team = data["team"]
                     servants = team["onFieldSvts"] + team["backupSvts"]
+                    for member in filter(None, servants):
+                        self.assertGreater(member["lv"], 0)
+                        self.assertEqual(len(member["skillLvs"]), 3)
+                        if month == "202701" and member["svtId"] == 500800:
+                            self.assertEqual(member["skillLvs"][1], 10)
+                            self.assertGreaterEqual(member["appendLvs"][4], 1)
                     self.assertEqual(sum(s.get("supportType") == "friend" for s in servants if s), 1)
 
     def test_trial_points_to_shared_settings_and_keeps_its_error_exit(self):

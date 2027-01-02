@@ -554,6 +554,30 @@ class HTTPTests(unittest.TestCase):
         self.assertIs(self.request("POST", "/api/heartbeat", {})[1]["bondInventoryImport"], True)
         self.assertEqual(self.request("GET", "/api/capabilities")[1]["battleDirectory"], str(self.root / "config" / "Battle"))
 
+    def test_trial_library_is_read_only_and_separate_from_local_files(self):
+        endpoint = "/api/trial-presets"
+        self.assertEqual(self.request("GET", endpoint, token=False)[0], 403)
+        folder = self.root / "resource/base/battle_presets"
+        shutil.copytree(ROOT / "assets/resource/base/battle_presets", folder)
+        shipped = {p.name: p.read_bytes() for p in folder.glob("*.json")}
+        (folder / "unexpected.json").write_text("{}", encoding="utf-8")
+        local = self.server.storage
+        name = next(iter(shipped))
+        local.save_battle(name, {"team": {"name": "本地同名方案"}}, create=True)
+        status, body = self.request("GET", endpoint)
+        self.assertEqual(status, 200)
+        self.assertEqual({row["name"] for row in body["battles"]}, set(shipped))
+        for row in body["battles"]:
+            self.assertEqual(row["preset"], json.loads(shipped[row["name"]]))
+            self.assertNotIn("hash", row)
+        self.assertEqual([row["name"] for row in local.list_battles()["battles"]], [name])
+        self.assertEqual(local.read_battle(name)["data"]["team"]["name"], "本地同名方案")
+        self.assertGreaterEqual(self.request("PUT", endpoint, {"data": {}})[0], 400)
+        self.assertEqual((folder / name).read_bytes(), shipped[name])
+        (folder / name).unlink()
+        missing = self.request("GET", endpoint)[1]["battles"]
+        self.assertEqual([row["name"] for row in missing if "error" in row], [name])
+
     def test_ui_media_route_serves_manifest_files_without_exposing_neighbors(self):
         directory = self.root / "agent/battle_editor/data/ui"
         media = directory / "media"

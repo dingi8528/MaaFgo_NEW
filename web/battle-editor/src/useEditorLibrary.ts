@@ -5,7 +5,7 @@ import {LatestRequest} from './catalogRefresh';
 
 // Do not let a draft scan delay the first list of playable plans. Opening a
 // view promotes its queued read or joins it, keeping previous results usable.
-function useListing<T>(path:string,ready:boolean,visible:boolean,delay:number,message:string) {
+export function useListing<T>(path:string,ready:boolean,visible:boolean,delay:number,message:string) {
  const request=useRef(new LatestRequest<T>());
  const timer=useRef<ReturnType<typeof setTimeout>|undefined>(undefined);
  const [listing,setListing]=useState<T>();

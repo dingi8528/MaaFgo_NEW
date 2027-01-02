@@ -699,6 +699,8 @@ class EditorHandler(BaseHTTPRequestHandler):
                 self._json(200, self.server.import_capture_inventory(body))
             elif method == 'POST' and path == '/api/bond/optimize':
                 self._json(200, self.server.optimize_bond(body.get('data'), body.get('options')))
+            elif method == "GET" and path == "/api/trial-presets":
+                self._json(200, storage.list_trial_presets())
             elif method == "GET" and path == "/api/battles":
                 self._json(200, storage.list_battles())
             elif method == "PUT" and path == "/api/library/favorite":

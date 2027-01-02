@@ -26,17 +26,6 @@ logger = logging.getLogger(__name__)
 # 本地队伍缓存目录（相对 agent 运行的工作目录，即资源包根的 config/Battle）
 CACHE_DIR = os.path.join("config", "Battle")
 
-# 仅为正式交付的试炼示例提供离线回退，不扩大其他文件名的搜索范围。
-_BUNDLED_BATTLE_PRESETS = frozenset({
-    "地狱的试炼_202610_阿兹赖尔.json",
-    "地狱的试炼_202610_补贯通.json",
-    "地狱的试炼_202611_天魔轰临_枪AE双核.json",
-    "地狱的试炼_202611_天魔轰临_冠妖兰莉莉丝.json",
-    "地狱的试炼_202611_天魔轰临_阶段续航.json",
-    "地狱的试炼_202612_全任务_B1_农神队_指定击杀9T.json",
-    "地狱的试炼_202612_全任务_B2_农神队_善属性生还5T.json",
-    "地狱的试炼_202701_地狱厨房_U所长梅林9T.json",
-})
 
 
 def _build_cache_name(share_data: dict, quest_id, team_id) -> str:
@@ -158,14 +147,11 @@ def _is_battle_document(data: object) -> bool:
 
 def bundled_battle_preset_path(name: str) -> Optional[Path]:
     """内置列表只读随包资源，避免被 config/Battle 中的同名编辑稿覆盖。"""
-    if name not in _BUNDLED_BATTLE_PRESETS:
-        return None
-    root = Path(__file__).resolve().parents[2]
-    for folder in (root / "assets/resource/base", root / "resource/base"):
-        preset = folder / "battle_presets" / name
-        if preset.is_file():
-            return preset
-    return None
+    try:
+        from ..battle.data.trial_presets import trial_preset_path
+    except ImportError:
+        from battle.data.trial_presets import trial_preset_path
+    return trial_preset_path(Path(__file__).resolve().parents[2], name)
 
 
 def _load_local_file(source: str) -> Optional[dict]:

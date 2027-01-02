@@ -21,3 +21,17 @@
  .library-item>.icon.battle-library-delete{width:34px;height:34px;padding:6px}
  .battle-delete-dialog header{padding:15px}
 }
+.library-toolbar .library-source{font-size:13px;background:var(--surface-2);border:1px solid var(--line-bright);color:var(--text);padding:9px 12px;border-radius:5px}
+.trial-plan{margin-bottom:12px;border:1px solid var(--line);border-radius:8px;padding:14px;background:var(--surface-2)}
+.trial-plan header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.trial-plan header>div{min-width:0;overflow-wrap:anywhere}
+.trial-plan header strong,.trial-roster em{font-size:12px;color:var(--purple);font-style:normal}
+.trial-plan h3{font-size:14px;font-weight:600;margin:4px 0}
+.trial-plan small,.trial-roster span{font-size:12px;color:var(--muted)}
+.trial-plan .button{flex:none}
+.trial-plan p{color:var(--error)}
+.trial-roster{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
+.trial-roster b,.trial-roster span{display:block;line-height:1.65}
+.trial-roster b{font-size:13px;font-weight:500}
+@media(max-width:810px){.trial-roster{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.trial-roster{grid-template-columns:1fr}}

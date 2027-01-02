@@ -15,9 +15,15 @@ export function battleSourceRecord(record:unknown):BattleSource|null {
 
 /** Preparing a save only reads; the caller must obtain confirmation before PUT. */
 export async function prepareBattleSave(name:string,data:Json,source:BattleSource|null,
- findTarget:(name:string)=>Promise<BattleSource|null>):Promise<PreparedBattleSave> {
+ findTarget:(name:string)=>Promise<BattleSource|null>,trialOrigin?:string|null):Promise<PreparedBattleSave> {
  name=canonicalBattleFileName(name);
  const snapshot=structuredClone(data);
+ // A preset copy is always a create, including after draft recovery. A racing
+ // same-name save will fail atomically on the server, never offer a PUT.
+ if(trialOrigin){
+  if(sameBattleFileName(name,trialOrigin))throw new Error('内置方案只读，请为副本填写新的文件名。');
+  return {name,data:snapshot,target:null};
+ }
  // Retain the original read hash, rather than silently accepting a newer file.
  const target=source&&sameBattleFileName(name,source.name)?{...source}:await findTarget(name);
  return {name:target?.name??name,data:snapshot,target:target?{...target}:null};
